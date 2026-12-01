@@ -11,3 +11,8 @@
 - [x] Port isolated residential/commercial calculation rules and catalog items
 - [x] Implement branching wizard, hours, inverter, storage, extras, and result actions
 - [x] Verify both new flows and unchanged industrial/agricultural paths
+
+## Daylight interface and study windows
+- [ ] Match daylight colors and buttons to reference user presentation
+- [ ] Unify large report windows and accessible zoom/pan/page controls
+- [ ] Verify mobile/desktop reports, downloads, navigation, and unchanged calculations

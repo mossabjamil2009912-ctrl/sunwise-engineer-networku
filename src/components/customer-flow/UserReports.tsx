@@ -5,12 +5,15 @@ import { HtmlZoomView } from "@/components/customer-flow/HtmlZoomView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { X, Download, Printer, Sun, Moon, RotateCw } from "lucide-react";
+import { X, Download, Printer, RotateCw, FileChartColumn, Network, TrendingUp } from "lucide-react";
 import { itemsFromLines, itemLabel } from "@/lib/customer-flow/report-items";
 import { getStudySite } from "@/lib/customer-flow/user-reports.functions";
 import { CITY_AR, DIR_LABEL, simulate, SANAA_SITE, type Direction, type SystemSpec } from "@/lib/customer-flow/pvsyst-calc";
 import type { SldOrientation, SldTheme } from "@/lib/customer-flow/sld-pdf";
 import { useBackLayer } from "@/lib/customer-flow/use-back-layer";
+import { ReportWindow } from "./ReportWindow";
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 
 export type ReportLine = { key: string; name: string; qty: number; price?: number | undefined; category?: string | null | undefined; specs?: string[] | undefined };
 const digits = (s: string) => s.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
@@ -32,8 +35,7 @@ export function specFromLines(lines: ReportLine[]): SystemSpec | null {
 }
 
 type View = { title: string; url?: string; html?: string; file: string; isSld?: boolean; extra?: { label: string; file: string; data: string } | undefined };
-const big = "h-auto w-full rounded-lg border px-3 py-3 text-sm font-bold";
-const chip = (on: boolean) => `rounded-lg border px-2 py-2 text-xs font-bold ${on ? "border-primary bg-primary/10 text-primary" : "bg-card"}`;
+const big = "min-h-12 w-full rounded-md px-4 py-3 text-base font-semibold";
 const save = (url: string, file: string) => { const a = document.createElement("a"); a.href = url; a.download = file; a.click(); };
 
 export function UserReports({ lines, total, dailyKwh, loads, city, customer }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string }) {
@@ -47,7 +49,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
   const [repYear, setRepYear] = useState("12"); const [repPct, setRepPct] = useState("100");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState<string | null>(null);
   const [view, setView] = useState<View | null>(null);
-  const [sldTheme, setSldTheme] = useState<SldTheme>("dark");
+  
   const [sldOrient, setSldOrient] = useState<SldOrientation>("landscape");
   const who = (customer || company || "Customer").trim();
   const batteryCapex = lines.filter((l) => l.category === "batteries").reduce((s, l) => s + (l.price ?? 0) * l.qty, 0);
@@ -66,12 +68,12 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     pdfView("دراسة PVsyst", await buildReport(who, { ...required(spec), dailyKwh, loads: loads ?? null, pitch: p }, site, new Date(), items), `${who}_PVsyst.pdf`);
   });
   const sld = () => run(async () => {
-    setSldTheme("dark"); setSldOrient("landscape");
+    setSldOrient("landscape");
     const { buildSld } = await import("@/lib/customer-flow/sld-pdf"); const { buildSldDxf } = await import("@/lib/customer-flow/sld-dxf");
-    pdfView("مخطط SLD", await buildSld(who, required(spec), new Date(), items, { theme: "dark", orientation: "landscape" }), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, required(spec), items.battery?.qty, items) }, true);
+    pdfView("مخطط SLD", await buildSld(who, required(spec), new Date(), items, { theme: "light", orientation: "landscape" }), `${who}_SLD.pdf`, { label: "ملف أوتوكاد DXF", file: `${who}_SLD.dxf`, data: buildSldDxf(who, required(spec), items.battery?.qty, items) }, true);
   });
   const updateSld = (nextTheme: SldTheme, nextOrient: SldOrientation) => run(async () => {
-    setSldTheme(nextTheme); setSldOrient(nextOrient);
+    setSldOrient(nextOrient);
     const { buildSld } = await import("@/lib/customer-flow/sld-pdf");
     const bin = await buildSld(who, required(spec), new Date(), items, { theme: nextTheme, orientation: nextOrient });
     setView((prev) => {
@@ -138,61 +140,46 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
 
   if (!spec) return null;
   return <>
-    <Button variant="glass" type="button" onClick={() => setDlg("pv")} className={big}>دراسة PVsyst</Button>
-    <Button variant="glass" type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</Button>
-    <Button variant="glass" type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</Button>
-    {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
-    {dlg && <div role="dialog" aria-modal="true" aria-label={dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"} className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" onClick={() => !busy && setDlg(null)}>
-      <div className="flex max-h-[92dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-lg bg-elevated p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex items-center justify-between"><b>{dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"}</b><Button variant="glass" type="button" aria-label="إغلاق" onClick={() => setDlg(null)}><X className="h-4 w-4" /></Button></div>
-        {dlg === "pv" ? <>
-          <div className="text-xs font-bold">الميلان (درجة)</div>
-          <div className="grid grid-cols-5 gap-1">{["5", "10", "15", "20", "25"].map((v) => <Button variant="glass" key={v} type="button" onClick={() => setTilt(v)} className={chip(tilt === v)}>{v}°</Button>)}</div>
-          <input value={tilt} onChange={(e) => setTilt(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="ميلان آخر" placeholder="ميلان آخر" className="h-10 rounded-lg border bg-background px-3 text-center text-sm" />
-          <div className="text-xs font-bold">الاتجاه</div>
-          <div className="grid grid-cols-3 gap-1">{(Object.keys(DIR_LABEL) as Direction[]).map((d) => <Button variant="glass" key={d} type="button" onClick={() => setDir(d)} className={chip(dir === d)}>{DIR_LABEL[d]}</Button>)}</div>
-          <div className="text-xs font-bold">التباعد بين الصفوف (متر)</div>
-          <div className="grid grid-cols-4 gap-1">{["3", "4", "5", "6"].map((v) => <Button variant="glass" key={v} type="button" onClick={() => setPitch(v)} className={chip(pitch === v)}>{v} م</Button>)}</div>
-          <input value={pitch} onChange={(e) => setPitch(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="التباعد بين الصفوف" placeholder="التباعد بالمتر" className="h-10 rounded-lg border bg-background px-3 text-center text-sm" />
-        </> : <>
-          <input value={company} onChange={(e) => setCompany(e.target.value)} aria-label="اسم الشركة" placeholder="اسم الشركة" className="h-11 rounded-lg border bg-background px-3 text-center text-sm" />
-          <label className="flex items-center justify-between gap-2 text-xs font-bold">سعر لتر الديزل بالدولار<input value={diesel} onChange={(e) => setDiesel(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="h-9 w-24 rounded-lg border bg-background px-2 text-center text-sm" /></label>
-          {batteryCapex > 0 && <>
-            <label className="flex items-center justify-between gap-2 text-xs font-bold">سنة استبدال البطاريات (0 = بدون)<input value={repYear} onChange={(e) => setRepYear(e.target.value.replace(/[^\d٠-٩]/g, ""))} inputMode="numeric" className="h-9 w-24 rounded-lg border bg-background px-2 text-center text-sm" /></label>
-            <label className="flex items-center justify-between gap-2 text-xs font-bold">نسبة تكلفة الاستبدال (%)<input value={repPct} onChange={(e) => setRepPct(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="h-9 w-24 rounded-lg border bg-background px-2 text-center text-sm" /></label>
+    <Button variant="outline" type="button" onClick={() => setDlg("pv")} className={big}><FileChartColumn />دراسة PVsyst</Button>
+    <Button variant="outline" type="button" disabled={busy} onClick={() => void sld()} className={big}><Network />{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</Button>
+    <Button variant="outline" type="button" onClick={() => setDlg("fe")} className={big}><TrendingUp />دراسة الجدوى الاقتصادية</Button>
+    {err && !dlg && <p role="alert" className="text-center text-sm text-destructive">{err}</p>}
+    <Dialog open={dlg !== null} onOpenChange={(open) => { if (!open && !busy) setDlg(null); }}>
+      <DialogContent showCloseButton={false} className="study-settings" dir="rtl">
+        <header className="report-window-header">
+          <DialogTitle>{dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"}</DialogTitle>
+          <DialogDescription className="sr-only">إعدادات الدراسة</DialogDescription>
+          <Button variant="outline" size="icon" aria-label="إغلاق" title="إغلاق" disabled={busy} onClick={() => setDlg(null)}><X /></Button>
+        </header>
+        <div className="study-settings-body">
+          {dlg === "pv" ? <>
+            <label className="space-y-2 font-semibold">الميلان (درجة)<Input value={tilt} onChange={(e) => setTilt(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="ميلان آخر" className="mt-2 text-center" /></label>
+            <div className="grid grid-cols-5 gap-2">{["5", "10", "15", "20", "25"].map((v) => <Button variant={tilt === v ? "secondary" : "outline"} aria-pressed={tilt === v} key={v} onClick={() => setTilt(v)} className="px-2">{v}°</Button>)}</div>
+            <div className="font-semibold">الاتجاه</div>
+            <div className="grid grid-cols-3 gap-2">{(Object.keys(DIR_LABEL) as Direction[]).map((d) => <Button variant={dir === d ? "secondary" : "outline"} aria-pressed={dir === d} key={d} onClick={() => setDir(d)} className="px-2">{DIR_LABEL[d]}</Button>)}</div>
+            <label className="space-y-2 font-semibold">التباعد بين الصفوف (متر)<Input value={pitch} onChange={(e) => setPitch(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" aria-label="التباعد بين الصفوف" className="mt-2 text-center" /></label>
+            <div className="grid grid-cols-4 gap-2">{["3", "4", "5", "6"].map((v) => <Button variant={pitch === v ? "secondary" : "outline"} aria-pressed={pitch === v} key={v} onClick={() => setPitch(v)}>{v} م</Button>)}</div>
+          </> : <>
+            <label className="space-y-2 font-semibold">اسم الشركة<Input value={company} onChange={(e) => setCompany(e.target.value)} aria-label="اسم الشركة" className="mt-2" /></label>
+            <label className="space-y-2 font-semibold">سعر لتر الديزل بالدولار<Input value={diesel} onChange={(e) => setDiesel(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="mt-2" /></label>
+            {batteryCapex > 0 && <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="space-y-2 font-semibold">سنة استبدال البطاريات (0 = بدون)<Input value={repYear} onChange={(e) => setRepYear(e.target.value.replace(/[^\d٠-٩]/g, ""))} inputMode="numeric" className="mt-2" /></label>
+              <label className="space-y-2 font-semibold">نسبة تكلفة الاستبدال (%)<Input value={repPct} onChange={(e) => setRepPct(e.target.value.replace(/[^\d.٠-٩]/g, ""))} inputMode="decimal" className="mt-2" /></label>
+            </div>}
           </>}
-        </>}
-        <label className="flex flex-col gap-1 text-xs font-bold">المحافظة
-          <select value={cty} onChange={(e) => setCty(e.target.value)} className="h-10 rounded-lg border bg-background px-2 text-sm">{Object.entries(CITY_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
-        {err && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
-        <Button variant="glass" type="button" disabled={busy} onClick={() => void (dlg === "pv" ? pvsyst() : feas())} className="rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "إنشاء الدراسة"}</Button>
-      </div>
-    </div>}
-    {view && <div role="dialog" aria-modal="true" aria-label={view.title} className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 p-2" onClick={close}>
-      <div className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-elevated shadow-2xl" onClick={(e) => e.stopPropagation()}>
-        <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
-          <b className="min-w-0 flex-1 truncate text-sm">{view.title}</b>
-          {view.isSld && <>
-            <Button variant="glass" type="button" disabled={busy} onClick={() => void updateSld(sldTheme === "dark" ? "light" : "dark", sldOrient)} className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-50" aria-label={sldTheme === "dark" ? "تغيير الخلفية إلى أبيض" : "تغيير الخلفية إلى أزرق"}>
-              {sldTheme === "dark" ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-              <span>{sldTheme === "dark" ? "خلفية بيضاء" : "خلفية زرقاء"}</span>
-            </Button>
-            <Button variant="glass" type="button" disabled={busy} onClick={() => void updateSld(sldTheme, sldOrient === "landscape" ? "portrait" : "landscape")} className="flex items-center gap-1 rounded-md border border-border bg-background px-2 py-1 text-xs font-semibold hover:bg-muted disabled:opacity-50" aria-label={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"}>
-              <RotateCw className="h-3.5 w-3.5" />
-              <span>{sldOrient === "landscape" ? "طولي" : "عرضي"}</span>
-            </Button>
-          </>}
-          <Button variant="glass" type="button" aria-label="إغلاق" onClick={close} className="rounded-md p-1.5 hover:bg-muted"><X className="h-4 w-4" /></Button>
+          <label className="space-y-2 font-semibold">المحافظة<select value={cty} onChange={(e) => setCty(e.target.value)} className="mt-2 w-full rounded-md border border-input bg-card px-3">{Object.entries(CITY_AR).map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+          {err && <p role="alert" className="text-center text-sm text-destructive">{err}</p>}
         </div>
-        <div className="flex min-h-0 w-full flex-1 flex-col bg-background">
-          {view.url ? <PdfView url={view.url} autoRotate={!view.isSld} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
-        </div>
-        <div className="flex flex-wrap gap-2 border-t p-2">
-          {view.url ? <Button variant="glass" type="button" onClick={() => save(required(view.url), view.file)} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</Button>
-            : <Button variant="glass" type="button" onClick={printHtml} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Printer className="h-4 w-4" />طباعة / حفظ PDF</Button>}
-          {view.extra && <Button variant="glass" type="button" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }} className="flex flex-1 items-center justify-center gap-1 rounded-md py-2 text-sm font-bold text-foreground"><Download className="h-4 w-4" />{view.extra.label}</Button>}
-        </div>
-      </div>
-    </div>}
+        <footer className="report-window-footer"><Button variant="hero" disabled={busy} onClick={() => void (dlg === "pv" ? pvsyst() : feas())}>{busy ? "جارٍ الإنشاء..." : "إنشاء الدراسة"}</Button></footer>
+      </DialogContent>
+    </Dialog>
+    {view && <ReportWindow open onOpenChange={(open) => { if (!open) close(); }} title={view.title}
+      headerActions={view.isSld ? <Button variant="outline" size="icon" disabled={busy} onClick={() => void updateSld("light", sldOrient === "landscape" ? "portrait" : "landscape")} aria-label={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"} title={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"}><RotateCw /></Button> : null}
+      actions={<>
+        {view.url ? <Button variant="hero" onClick={() => save(required(view.url), view.file)}><Download />حفظ PDF</Button> : <Button variant="hero" onClick={printHtml}><Printer />طباعة / حفظ PDF</Button>}
+        {view.extra && <Button variant="outline" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }}><Download />{view.extra.label}</Button>}
+      </>}>
+      {view.url ? <PdfView url={view.url} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
+    </ReportWindow>}
   </>;
 }

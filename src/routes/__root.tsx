@@ -85,7 +85,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { title: "ACTES — منصة أكتس لأنظمة الطاقة وحلولها" },
       { name: "description", content: "احسب منظومتك واطلب عرض سعر، اختر مهندساً معتمداً، أو انضم إلى كفاءات أكتس للطاقة." },
       { name: "author", content: "ACTES" },
-      { name: "theme-color", content: "#141b2d" },
+      { name: "theme-color", content: "#f7f8fa" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-title", content: "ACTES" },
@@ -115,7 +115,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl" className="dark" suppressHydrationWarning>
+    <html lang="ar" dir="rtl" className="light" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
         <HeadContent />

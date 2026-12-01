@@ -21,9 +21,9 @@ export function StarInput({ value, onChange, label, size = "md" }: { value: numb
       <span className="text-sm font-medium">{label}</span>
       <span className="inline-flex gap-1" dir="ltr" role="radiogroup" aria-label={label}>
         {[1, 2, 3, 4, 5].map((i) => (
-          <button key={i} type="button" role="radio" aria-checked={value === i} aria-label={`${i} من 5`} onClick={() => onChange(i)} className="transition-transform active:scale-90">
+          <Button variant="glass" key={i} type="button" role="radio" aria-checked={value === i} aria-label={`${i} من 5`} onClick={() => onChange(i)} className="transition-transform active:scale-90">
             <Star className={cn(s, i <= value ? "fill-primary text-primary drop-shadow-[0_0_8px_var(--primary)]" : "text-muted-foreground/30")} />
-          </button>
+          </Button>
         ))}
       </span>
     </div>
@@ -50,36 +50,36 @@ export function ChoiceCard({ selected, onClick, icon, title, desc, badge, classN
   selected: boolean; onClick: () => void; icon?: ReactNode; title: string; desc?: string; badge?: string; className?: string;
 }) {
   return (
-    <button
+    <Button variant="glass"
       type="button"
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        "surface relative flex w-full items-center gap-4 rounded-2xl p-4 text-right transition-all",
-        selected ? "border-primary/80 bg-accent/40 ring-1 ring-primary/50 shadow-glow" : "hover:border-border-strong",
+        "relative flex h-auto min-h-14 w-full items-center justify-start gap-3 rounded-md border p-4 text-right transition-colors",
+        selected ? "border-primary bg-primary/5 text-foreground" : "border-border bg-card hover:border-primary/40",
         className,
       )}
     >
       {icon && (
-        <span className={cn("relative flex size-12 shrink-0 items-center justify-center rounded-xl transition-colors", selected ? "bg-gradient-red text-primary-foreground shadow-glow" : "bg-secondary text-foreground")}>
-          {selected && <span className="absolute inset-0 -z-0 animate-pulse rounded-xl bg-primary/40 blur-md" />}<span className="relative">{icon}</span>
+        <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-md transition-colors", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+          <span className="relative">{icon}</span>
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block font-display font-semibold">{title}</span>
-        {desc && <span className="mt-0.5 block text-xs leading-relaxed text-muted-foreground">{desc}</span>}
+        <span className="block text-base font-semibold">{title}</span>
+        {desc && <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">{desc}</span>}
       </span>
       {badge && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">{badge}</span>}
       <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border", selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong")}>
         {selected && <Check className="size-3" />}
       </span>
-    </button>
+    </Button>
   );
 }
 
 export function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button
+    <Button variant="glass"
       type="button"
       onClick={onClick}
       aria-pressed={on}
@@ -89,13 +89,13 @@ export function Chip({ on, onClick, children }: { on: boolean; onClick: () => vo
       )}
     >
       {children}
-    </button>
+    </Button>
   );
 }
 
 export function Field({ label, hint, children, error, group }: { label: string; hint?: string | undefined; children: ReactNode; error?: string | undefined; group?: boolean }) {
   const head = (
-    <span className="flex items-baseline justify-between text-xs font-semibold text-foreground/85">
+    <span className="flex items-baseline justify-between text-sm font-semibold text-foreground">
       <span className="flex items-center gap-1.5"><span className="h-3 w-0.5 rounded-full bg-primary" />{label}</span>
       {hint && <span className="font-normal opacity-70">{hint}</span>}
     </span>
@@ -111,7 +111,7 @@ export function SelectBox({ value, onChange, options, placeholder }: { value: st
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-12 w-full appearance-none rounded-xl border border-border-strong bg-gradient-to-b from-elevated/80 to-elevated/40 shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)] hover:border-primary/50 px-4 text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/25 focus-visible:shadow-glow"
+      className="h-12 w-full rounded-md border border-input bg-card px-4 text-base text-foreground focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
     >
       <option value="">{placeholder}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}
@@ -132,7 +132,7 @@ export function WizardNav({ onBack, onNext, nextLabel = "التالي", disabled
   onBack?: () => void; onNext: () => void; nextLabel?: string; disabled?: boolean; busy?: boolean; hideBack?: boolean;
 }) {
   return (
-    <div className="glass shadow-nav sticky bottom-3 z-30 mt-4 flex items-center gap-2 rounded-2xl border border-border-strong p-2">
+    <div className="bg-card sticky bottom-0 z-30 mt-4 flex items-center gap-2 rounded-md border border-border-strong p-2">
       {!hideBack && onBack && (
         <Button variant="subtle" size="lg" onClick={onBack} type="button">رجوع</Button>
       )}
@@ -146,7 +146,7 @@ export function WizardNav({ onBack, onNext, nextLabel = "التالي", disabled
 export function SuccessCard({ title, desc, onBack, backLabel = "رجوع" }: { title: string; desc?: string; onBack?: () => void; backLabel?: string }) {
   return (
     <div className="surface animate-rise space-y-5 rounded-3xl p-8 text-center">
-      <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-gradient-red text-primary-foreground shadow-glow">
+      <div className="mx-auto flex size-20 items-center justify-center rounded-full bg-primary text-primary-foreground">
         <Check className="size-10" strokeWidth={2.5} />
       </div>
       <div className="space-y-2">

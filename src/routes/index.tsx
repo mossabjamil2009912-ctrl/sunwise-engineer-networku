@@ -43,18 +43,16 @@ function HomePage() {
         <h1 className="text-gradient-silver title-ink mt-2 text-lg font-extrabold leading-snug">منصة أكتس لأنظمة الطاقة وحلولها</h1>
         <p className="text-[10px] tracking-widest text-blue">Energy Systems & Solutions</p>
       </div>
-      <div className="mt-[clamp(20px,14vh,144px)] space-y-3.5">
+      <div className="mt-8 space-y-3.5">
         {CARDS.map((c, i) => (
           <Link key={c.to} to={c.to} preload="render" style={{ animationDelay: `${i * 80}ms` }}
-            className={`${i === 1 ? "glass-blue" : i === 2 ? "glass-silver" : "glass-red"} animate-rise group relative flex items-start gap-3 overflow-hidden rounded-2xl p-3 transition-all active:scale-[0.98]`}>
-            <span className={`pointer-events-none absolute -left-8 -top-8 size-28 rounded-full blur-2xl ${i === 1 ? "bg-blue/25" : i === 2 ? "bg-silver/20" : "bg-primary/30"}`} />
-            <span className={`absolute inset-y-0 right-0 w-1 ${i === 1 ? "bg-gradient-blue" : i === 2 ? "bg-silver" : "bg-gradient-red"}`} />
-            <span className={`${i === 1 ? "bg-gradient-blue text-primary-foreground" : i === 2 ? "bg-silver text-background" : "bg-gradient-red shadow-glow text-primary-foreground"} flex size-10 shrink-0 items-center justify-center rounded-xl`}>
+            className="animate-rise group relative flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-colors hover:border-primary/50">
+            <span className={`${i === 1 ? "bg-secondary text-blue" : i === 2 ? "bg-secondary text-foreground" : "bg-accent text-primary"} flex size-11 shrink-0 items-center justify-center rounded-md`}>
               <c.icon className="size-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold">{c.title}</span>
-              <span className="mt-0.5 block text-[11px] leading-snug text-muted-foreground">{c.desc}</span>
+              <span className="mt-1 block text-sm leading-relaxed text-muted-foreground">{c.desc}</span>
             </span>
             <ChevronLeft className="mt-2 size-4 shrink-0 text-muted-foreground group-hover:text-blue" />
           </Link>

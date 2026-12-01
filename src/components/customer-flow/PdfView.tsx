@@ -1,77 +1,76 @@
-import { required } from "@/lib/customer-flow/required";
 import { useEffect, useRef, useState } from "react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
-import { RotateCw, ZoomIn, ZoomOut } from "lucide-react";
-import { usePinchZoom } from "@/lib/customer-flow/use-pinch-zoom";
-import { Button } from "@/components/ui/button";
+import { canvasSize } from "@/lib/customer-flow/document-view";
+import { useDocumentZoom } from "@/lib/customer-flow/use-document-zoom";
+import { DocumentToolbar } from "./DocumentToolbar";
 
-// Renders every PDF page as a sharp image so phones show it inline.
-// Wide pages (like the SLD) turn sideways on portrait phones to fill the screen; zoom stays crisp.
-export function PdfView({ url, autoRotate = true }: { url: string; autoRotate?: boolean }) {
+export function PdfView({ url, autoRotate: _autoRotate = false }: { url: string; autoRotate?: boolean }) {
+  const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [rotation, setRotation] = useState(0);
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const [error, setError] = useState("");
+  const [rendering, setRendering] = useState(true);
   const box = useRef<HTMLDivElement>(null);
-  const [err, setErr] = useState("");
-  const [rotate, setRotate] = useState<boolean | null>(autoRotate ? null : false);
-  const { scroller, zoom, zoomAt } = usePinchZoom({ min: 1, max: 5, initial: 1 });
-  // Zoom level the pages were last drawn for; redrawn sharp shortly after zooming stops.
+  const viewer = useDocumentZoom(size, `${url}-${pageNumber}-${rotation}`);
   const [sharpZoom, setSharpZoom] = useState(1);
-  useEffect(() => { const t = setTimeout(() => setSharpZoom(zoom), 300); return () => clearTimeout(t); }, [zoom]);
-  const docRef = useRef<{ url: string; doc: Promise<PDFDocumentProxy> } | null>(null);
+  useEffect(() => { const timer = setTimeout(() => setSharpZoom(viewer.zoom), 180); return () => clearTimeout(timer); }, [viewer.zoom]);
   useEffect(() => {
     let dead = false;
-    (async () => {
+    let loaded: PDFDocumentProxy | null = null;
+    setDoc(null); setError(""); setSize({ width: 0, height: 0 }); setPageNumber(1); setRendering(true);
+    void (async () => {
       try {
-        // Load the file once per url; rotating or re-rendering reuses it.
-        if (docRef.current?.url !== url) {
-          docRef.current = { url, doc: (async () => {
-            const pdfjs = await import("pdfjs-dist");
-            const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
-            pdfjs.GlobalWorkerOptions.workerSrc = worker;
-            return pdfjs.getDocument({ url, useSystemFonts: true, useWasm: false }).promise;
-          })() };
-        }
-        const doc = await docRef.current.doc;
-        const el = box.current;
-        if (!el || dead) return;
-        const first = (await doc.getPage(1)).getViewport({ scale: 1 });
-        const portraitScreen = window.innerHeight > window.innerWidth;
-        const turn = autoRotate ? (rotate ?? (first.width > first.height * 1.3 && portraitScreen)) : false;
-        if (autoRotate && rotate === null) { setRotate(turn); return; }
-        const out: HTMLCanvasElement[] = [];
-        const dpr = window.devicePixelRatio || 1;
-        for (let i = 1; i <= doc.numPages && !dead; i++) {
-          const page = await doc.getPage(i);
-          const base = page.getViewport({ scale: 1, rotation: turn ? 90 : 0 });
-          // Match real screen pixels at the current zoom, capped per page to protect phone memory.
-          const want = Math.max(1200, el.clientWidth * dpr);
-          const maxPx = 16_000_000, ratio = base.height / base.width;
-          const target = Math.min(want, 8000, Math.sqrt(maxPx / ratio));
-          const scale = target / base.width;
-          const vp = page.getViewport({ scale, rotation: turn ? 90 : 0 });
-          const c = document.createElement("canvas");
-          c.width = Math.floor(vp.width); c.height = Math.floor(vp.height);
-          c.className = "customer-report-canvas";
-          await page.render({ canvas: c, canvasContext: required(c.getContext("2d")), viewport: vp }).promise;
-          out.push(c);
-          // First draw: show each page as soon as it is ready instead of waiting for all.
-          if (!dead && !el.querySelector("canvas")) el.replaceChildren(c);
-          else if (!dead && el.contains(required(out[0]))) el.appendChild(c);
-        }
-        // Swap in the sharp pages all at once so nothing flickers.
-        if (!dead && !el.contains(required(out[0]))) el.replaceChildren(...out);
-      } catch (e) { if (!dead) setErr((e as Error).message); }
+        const pdfjs = await import("pdfjs-dist");
+        const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
+        pdfjs.GlobalWorkerOptions.workerSrc = worker;
+        loaded = await pdfjs.getDocument({ url, useSystemFonts: true, useWasm: false }).promise;
+        if (dead) { await loaded.destroy(); return; }
+        setDoc(loaded);
+      } catch (err) { if (!dead) { setError(err instanceof Error ? err.message : "تعذّر تحميل المستند"); setRendering(false); } }
     })();
+    return () => { dead = true; if (loaded) void loaded.destroy(); };
+  }, [url]);
+  useEffect(() => {
+    if (!doc) return;
+    let dead = false;
+    setRendering(true);
+    void doc.getPage(pageNumber).then((page) => {
+      if (dead) return;
+      const base = page.getViewport({ scale: 1, rotation });
+      setSize({ width: base.width, height: base.height });
+    }).catch((err: unknown) => { if (!dead) setError(err instanceof Error ? err.message : "تعذّر فتح الصفحة"); });
     return () => { dead = true; };
-  }, [url, rotate, sharpZoom, autoRotate]);
-  const btn = "flex h-9 w-9 items-center justify-center rounded-full bg-card text-foreground shadow border border-border";
-  return (
-    <div ref={scroller} className="relative min-h-0 w-full flex-1 cursor-grab overflow-auto bg-muted p-2 select-none" style={{ touchAction: "pan-x pan-y" }}>
-      <div className="sticky top-0 z-10 flex justify-end gap-2 pb-2" dir="ltr">
-        <Button variant="glass" size="icon" type="button" aria-label="تصغير" title="تصغير" className={btn} onClick={() => zoomAt(zoom - 0.5)}><ZoomOut className="h-4 w-4" /></Button>
-        <Button variant="glass" size="icon" type="button" aria-label="تكبير" title="تكبير" className={btn} onClick={() => zoomAt(zoom + 0.5)}><ZoomIn className="h-4 w-4" /></Button>
-        {autoRotate && <Button variant="glass" size="icon" type="button" aria-label="عرض أفقي" title="عرض أفقي" className={btn} onClick={() => setRotate((r) => !r)}><RotateCw className="h-4 w-4" /></Button>}
-      </div>
-      {err ? <p className="p-4 text-center text-sm text-destructive">تعذر عرض التقرير: {err}</p> : null}
-      <div ref={box} style={{ width: `${zoom * 100}%` }}><p className="p-6 text-center text-sm text-muted-foreground">جارٍ تحميل التقرير...</p></div>
+  }, [doc, pageNumber, rotation]);
+  useEffect(() => {
+    if (!doc || !size.width) return;
+    let dead = false;
+    let task: { cancel: () => void } | null = null;
+    void (async () => {
+      try {
+        const page = await doc.getPage(pageNumber);
+        if (dead) return;
+        const resolution = canvasSize(size.width, size.height, sharpZoom, window.devicePixelRatio || 1);
+        const canvas = document.createElement("canvas");
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("تعذّر عرض الصفحة على هذا الجهاز");
+        canvas.width = resolution.width; canvas.height = resolution.height;
+        canvas.className = "customer-report-canvas";
+        const render = page.render({ canvas, canvasContext: context, viewport: page.getViewport({ scale: resolution.ratio, rotation }) });
+        task = render; await render.promise;
+        if (!dead) { box.current?.replaceChildren(canvas); setRendering(false); setError(""); }
+      } catch (err) {
+        if (!dead && !(err instanceof Error && err.name === "RenderingCancelledException")) { setError(err instanceof Error ? err.message : "تعذّر عرض الصفحة"); setRendering(false); }
+      }
+    })();
+    return () => { dead = true; task?.cancel(); };
+  }, [doc, pageNumber, rotation, size.width, size.height, sharpZoom]);
+  return <section className="document-viewer" aria-label="معاينة PDF">
+    <DocumentToolbar zoom={viewer.zoom} mode={viewer.mode} onZoom={viewer.change} onFit={viewer.fit} onRotate={() => setRotation((value) => (value + 90) % 360)} page={pageNumber} pages={doc?.numPages ?? 1} onPage={setPageNumber} disabled={!doc} />
+    <div ref={viewer.scroller} className="document-scroll" dir="ltr" aria-label="محتوى المستند">
+      {error && <p role="alert" className="p-4 text-center text-sm text-destructive">{error}</p>}
+      {rendering && <p role="status" className="p-2 text-center text-sm text-muted-foreground">جارٍ عرض الصفحة...</p>}
+      <div ref={box} className="document-sheet" aria-label={`صفحة ${pageNumber}`} style={{ width: size.width * viewer.zoom, minHeight: size.height * viewer.zoom }} />
     </div>
-  );
+  </section>;
 }

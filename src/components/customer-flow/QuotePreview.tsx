@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Download, Printer, Share2 } from "lucide-react";
-import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
+import { ReportWindow } from "./ReportWindow";
 import { Button } from "@/components/ui/button";
 import { HtmlZoomView } from "./HtmlZoomView";
 import { quoteHtml, quotePdf } from "@/lib/customer-flow/quote-document";
@@ -28,16 +28,12 @@ export function QuotePreview({ open, onOpenChange, title, lines }: { open: boole
     frame.onload = () => { frame.contentWindow?.focus(); frame.contentWindow?.print(); setTimeout(() => frame.remove(), 60000); };
     frame.srcdoc = html;
   };
-  return <Dialog open={open} onOpenChange={onOpenChange}>
-    <DialogContent className="customer-document-dialog" dir="rtl">
-      <DialogTitle>عرض السعر</DialogTitle><DialogDescription className="sr-only">أصناف المنظومة وأسعارها ومواصفاتها</DialogDescription>
-      <HtmlZoomView title="معاينة عرض السعر" html={html} />
-      {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-      <div className="grid grid-cols-3 gap-2">
-        <Button variant="hero" disabled={busy} onClick={() => void run(false)}><Download />حفظ PDF</Button>
-        <Button variant="glass" onClick={print}><Printer />طباعة</Button>
-        <Button variant="glass" disabled={busy} onClick={() => void run(true)}><Share2 />مشاركة</Button>
-      </div>
-    </DialogContent>
-  </Dialog>;
+  return <ReportWindow open={open} onOpenChange={onOpenChange} title="عرض السعر" actions={<>
+    <Button variant="hero" disabled={busy} onClick={() => void run(false)}><Download />حفظ PDF</Button>
+    <Button variant="outline" onClick={print}><Printer />طباعة</Button>
+    <Button variant="outline" disabled={busy} onClick={() => void run(true)}><Share2 />مشاركة</Button>
+  </>}>
+    <HtmlZoomView title="معاينة عرض السعر" html={html} />
+    {error && <p role="alert" className="p-2 text-sm text-destructive">{error}</p>}
+  </ReportWindow>;
 }
