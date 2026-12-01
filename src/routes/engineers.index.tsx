@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/acts/PageHeader";
 import { Chip, SelectBox } from "@/components/acts/kit";
 import { EngineerCard } from "@/components/engineers/EngineerCard";
-import { GOVERNORATES, REG_SERVICES, SPECIALTIES } from "@/lib/acts-data";
+import { serviceLabel } from "@/lib/acts-data";
 import { engineersQuery } from "@/lib/queries";
 
 export const Route = createFileRoute("/engineers/")({
@@ -33,6 +33,11 @@ function EngineersPage() {
   const [gov, setGov] = useState("");
   const [svc, setSvc] = useState("");
   const [showFilters, setShowFilters] = useState(false);
+  const filterOptions = useMemo(() => ({
+    specialties: [...new Set(list.map((e) => e.specialty).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar")),
+    governorates: [...new Set(list.map((e) => e.governorate).filter((v): v is string => Boolean(v)))].sort((a, b) => a.localeCompare(b, "ar")),
+    services: [...new Set(list.flatMap((e) => e.services).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ar")),
+  }), [list]);
 
   const shown = useMemo(() => {
     const t = q.trim();
@@ -61,11 +66,11 @@ function EngineersPage() {
       <main className="mx-auto max-w-xl space-y-4 px-5">
         {showFilters && (
           <div className="surface animate-rise space-y-3 rounded-3xl p-4">
-            <SelectBox value={sp} onChange={setSp} options={SPECIALTIES} placeholder="كل التخصصات" />
-            <SelectBox value={gov} onChange={setGov} options={GOVERNORATES} placeholder="كل المحافظات" />
+            <SelectBox value={sp} onChange={setSp} options={filterOptions.specialties} placeholder="كل التخصصات" />
+            <SelectBox value={gov} onChange={setGov} options={filterOptions.governorates} placeholder="كل المحافظات" />
             <div className="flex flex-wrap gap-2">
               <Chip on={!svc} onClick={() => setSvc("")}>كل الخدمات</Chip>
-              {REG_SERVICES.map((s) => <Chip key={s.v} on={svc === s.v} onClick={() => setSvc(svc === s.v ? "" : s.v)}>{s.l}</Chip>)}
+              {filterOptions.services.map((s) => <Chip key={s} on={svc === s} onClick={() => setSvc(svc === s ? "" : s)}>{serviceLabel(s)}</Chip>)}
             </div>
             {active > 0 && <button type="button" className="text-xs font-semibold text-primary" onClick={() => { setSp(""); setGov(""); setSvc(""); }}>مسح الفلاتر</button>}
           </div>

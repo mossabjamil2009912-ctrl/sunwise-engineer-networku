@@ -166,5 +166,6 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
 }
 
 function FlowStepTitle({ config, stage, title }: { config: RemoteFlowConfig | null; stage: RemoteStage; title: string }) {
-  return <StepTitle title={remoteTitle(config, stage, title)} desc={remoteStep(config, stage)?.description} />;
+  const description = remoteStep(config, stage)?.description;
+  return <StepTitle title={remoteTitle(config, stage, title)} {...(description ? { desc: description } : {})} />;
 }

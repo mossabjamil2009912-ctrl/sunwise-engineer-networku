@@ -1,10 +1,12 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Preset } from "./sizing";
-import type { EqItem } from "./customer-flow/formulas";
+import { mergeFormulas, type EqItem, type Formulas } from "./customer-flow/formulas";
+import { parseRemoteFlow, type RemoteFlowConfig } from "./customer-flow/remote-flow";
+import { serviceRequestPayload } from "./engineer-requests";
 
-// Public ACTS actions. Each one validates input here, then forwards to the ACTES CRM, which stores
-// everything and is where staff review quotes, service requests, engineer sign-ups and ratings.
+// Public ACTS actions validate input here, then forward to their designated live backend.
+// Engineers, reviews and residential/commercial customer requests use the main-project bridge.
 
 const crm = async () => (await import("./crm.server")).callCrm;
 const main = async () => (await import("./main-bridge.server")).callMainBridge;
@@ -52,8 +54,8 @@ export type Catalog = {
   kwh_price: number;
   presets: Preset[];
   items: CatalogItem[];
-  formulas: unknown;
-  flow: unknown;
+  formulas: Formulas | null;
+  flow: RemoteFlowConfig | null;
   updated_at: string | null;
   error: string | null;
 };
@@ -74,7 +76,7 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
       specs: Array.isArray(item.specs) ? item.specs.map(String) : [],
       active: item.active !== false, kind: item.kind ?? "item",
     }));
-    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, items, formulas: r.formulas ?? null, flow: r.flow ?? null, updated_at: r.updated_at ?? null, error: null };
+    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, items, formulas: r.formulas ? mergeFormulas(r.formulas) : null, flow: parseRemoteFlow(r.flow), updated_at: r.updated_at ?? null, error: null };
   } catch (e) {
     return { ok: false, kwh_price: 0, presets: [], items: [], formulas: null, flow: null, updated_at: null, error: e instanceof Error ? e.message : "تعذّر تحميل المنظومات" };
   }
@@ -181,18 +183,7 @@ export const sendServiceRequest = createServerFn({ method: "POST" })
       attachments: z.array(z.object({ url: Url, name: z.string().max(200) })).max(8),
     }).parse(d),
   )
-  .handler(async ({ data }) => (await main())<{ ok: boolean }>("serviceRequest", {
-    engineer_id: data.engineer_id,
-    name: data.name,
-    phone: data.phone,
-    service: data.service,
-    city: data.city,
-    notes: data.description,
-    governorate: data.governorate,
-    location: data.location,
-    description: data.description,
-    attachments: data.attachments,
-  }));
+  .handler(async ({ data }) => (await main())<{ ok: boolean }>("serviceRequest", serviceRequestPayload(data)));
 
 export const getReviewInfo = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ token: z.string().min(10).max(64) }).parse(d))
