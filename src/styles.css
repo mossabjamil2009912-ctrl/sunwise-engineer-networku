@@ -41,6 +41,8 @@
   --color-success: var(--success);
   --color-blue: var(--blue);
   --color-silver: var(--silver);
+  --color-ink: var(--foreground);
+  --color-ink-foreground: var(--background);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);
@@ -337,3 +339,10 @@ html.light { color-scheme: light; }
 .light .logo-dark{display:none}
 .light .logo-light{display:block}
 .light .title-ink{background:none;-webkit-text-fill-color:#000;color:#000}
+
+.customer-flow-body { animation: rise 0.25s ease both; }
+.customer-document-dialog { display:flex; flex-direction:column; width:calc(100vw - 16px); max-width:900px; height:92dvh; overflow:hidden; }
+.customer-print-frame { position:fixed; width:0; height:0; border:0; inset:0; }
+.customer-report-canvas { width:100%; height:auto; display:block; margin-bottom:8px; background:var(--card); }
+.customer-wizard select { min-width:0; }
+@media (prefers-reduced-motion: reduce) { .customer-flow-body { animation:none; } }

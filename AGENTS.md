@@ -36,3 +36,6 @@ use the editor.
 - Keep the existing CRM bridge during migration until schema, records, and any identities are supplied and verified in Cloud; do not silently cut off existing production callers.
 - Register the existing offline worker only through its guarded registrar; development and previews must remain uncontrolled.
 - Native wrappers are external packaging targets, not a replacement for the deployed web runtime.
+- Keep reference customer-flow calculations and reports isolated under customer-flow; residential/commercial use that engine while industrial/agricultural retain their existing engine.
+- Customer sizing uses public live CRM item prices with isolated reference formula defaults; do not imply private live formula settings were fetched.
+- Customer wizard navigation restores prior answer snapshots; deriving later options from those answers prevents stale equipment after backtracking.

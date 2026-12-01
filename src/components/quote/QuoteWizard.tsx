@@ -10,6 +10,7 @@ import { catalogQuery } from "@/lib/queries";
 import { batteryOf, dailyNeed, loadNeed, loadTiers, type LoadNight, dailyProduction, panelCount, presetPrice, quoteTiers, type DayNight, type Preset } from "@/lib/sizing";
 import { cn } from "@/lib/utils";
 import { QuoteTableDialog } from "./QuoteTableDialog";
+import { CustomerWizard } from "@/components/customer-flow/CustomerWizard";
 
 const LABELS = ["نوع المنظومة", "طريقة التقدير", "نسبة التشغيل", "المنظومة", "بيانات الشراء", "طريقة الدفع"];
 const NIGHT: { k: LoadNight; t: string; d: string; icon: typeof Sun }[] = [
@@ -129,6 +130,10 @@ export function QuoteWizard() {
 
   const phoneOk = c.phone.replace(/\D/g, "").length >= 9;
 
+  if (path === "res" || path === "com") {
+    return <CustomerWizard key={path} path={path} onExit={reset} />;
+  }
+
   return (
     <div className="space-y-5">
       <StepBar step={step} total={LABELS.length} labels={LABELS} />
@@ -177,8 +182,8 @@ export function QuoteWizard() {
               </div>
               <WizardNav onBack={() => setLoadQ(false)} onNext={() => setStep(2)} disabled={!(lv > 0)} />
             </>) : (<>
-            <div className={cn("grid gap-2", path === "res" ? "grid-cols-3" : "grid-cols-4")}>
-              {([["load", path === "agr" ? "قدرة المضخة" : "الحمل التشغيلي", Zap], ["bill", "المبلغ", Receipt], ["kwh", "الاستهلاك بالكيلوواط", Gauge], ["diesel", "استهلاك الديزل", Fuel], ["preset", "المنظومات الجاهزة", LayoutGrid], ["survey", "طلب قياس أحمال", Ruler]] as const).filter(([k]) => (path === "res" ? k !== "diesel" && k !== "load" && k !== "survey" : k !== "preset" && k !== "load")).map(([k, l, I]) => (
+            <div className="grid grid-cols-4 gap-2">
+              {([["load", path === "agr" ? "قدرة المضخة" : "الحمل التشغيلي", Zap], ["bill", "المبلغ", Receipt], ["kwh", "الاستهلاك بالكيلوواط", Gauge], ["diesel", "استهلاك الديزل", Fuel], ["preset", "المنظومات الجاهزة", LayoutGrid], ["survey", "طلب قياس أحمال", Ruler]] as const).filter(([k]) => k !== "preset" && k !== "load").map(([k, l, I]) => (
                 <button key={k} type="button" onClick={() => { if (k === "survey") { setSurvey(true); return; } setMethod(k); setPick(""); }} aria-pressed={method === k}
                   className={cn("surface flex flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[10.5px] font-semibold leading-tight transition-all", method === k ? "border-primary/70 bg-accent/40 text-foreground ring-1 ring-primary/40" : "text-muted-foreground")}>
                   <I className={cn("size-5", method === k && "text-primary")} />{l}

@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import type { Preset } from "./sizing";
+import type { EqItem } from "./customer-flow/formulas";
 
 // Public ACTS actions. Each one validates input here, then forwards to the ACTES CRM, which stores
 // everything and is where staff review quotes, service requests, engineer sign-ups and ratings.
@@ -44,21 +45,28 @@ export type Review = {
   created_at: string;
 };
 
-export type Catalog = { ok: boolean; kwh_price: number; presets: Preset[]; error: string | null };
+export type CatalogItem = Omit<EqItem, "specs"> & { specs: string[] };
+export type Catalog = { ok: boolean; kwh_price: number; presets: Preset[]; items: CatalogItem[]; error: string | null };
 
 /** Live kWh price and ready-made systems from the CRM; nothing is hard-coded in the app. */
 export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<Catalog> => {
   try {
     const { getBridge } = await import("./crm.server");
-    const r = await getBridge<{ kwh_price: number; presets: Preset[] }>();
+    const r = await getBridge<{ kwh_price: number; presets: Preset[]; items?: EqItem[] }>();
     const presets = (r.presets ?? []).map((p) => ({
       type: p.type === "com" ? ("com" as const) : ("res" as const), group: String(p.group), title: String(p.title),
       panels: Number(p.panels) || 0, pw: Number(p.pw) || 0,
       lines: (p.lines ?? []).map((l) => ({ name: String(l.name), unit: l.unit ?? null, qty: Number(l.qty) || 0, price: Number(l.price) || 0, specs: l.specs ?? [] })),
     }));
-    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, error: null };
+    const items: CatalogItem[] = (r.items ?? []).map((item) => ({
+      key: String(item.key), name: String(item.name), unit: item.unit ?? null,
+      price: Number(item.price) || 0, category: String(item.category),
+      specs: Array.isArray(item.specs) ? item.specs.map(String) : [],
+      active: item.active !== false, kind: item.kind ?? "item",
+    }));
+    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, items, error: null };
   } catch (e) {
-    return { ok: false, kwh_price: 0, presets: [], error: e instanceof Error ? e.message : "تعذّر تحميل المنظومات" };
+    return { ok: false, kwh_price: 0, presets: [], items: [], error: e instanceof Error ? e.message : "تعذّر تحميل المنظومات" };
   }
 });
 

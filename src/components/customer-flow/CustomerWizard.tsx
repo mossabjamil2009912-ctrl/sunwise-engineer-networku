@@ -1,0 +1,155 @@
+import { useReducer, useState } from "react";
+import { useSuspenseQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import { ArrowRight, BatteryCharging, Building2, Calculator, Check, Fuel, Gauge, Moon, Network, Receipt, Sun, SunMoon, Wrench, Zap } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { ChoiceCard, Field, SelectBox, StepTitle, SuccessCard, errMsg } from "@/components/acts/kit";
+import { catalogQuery } from "@/lib/queries";
+import { sendQuoteRequest } from "@/lib/acts.functions";
+import { GOVERNORATES } from "@/lib/acts-data";
+import { afterEquipment, availableInverters, batteryOptions, buildQuote, dailyFor, equationType, flowReducer, hasExtras, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, withExtras, type FlowState, type Stage } from "@/lib/customer-flow/flow";
+import { brandOf, BRAND_LABEL, groupBySize, type InvPick } from "@/lib/customer-flow/sizing";
+import { F, acPanelWarning } from "@/lib/customer-flow/formulas";
+import { LV_BAT_LABELS } from "@/lib/customer-flow/lv-battery";
+import { MOUNT_PREFIX } from "@/lib/customer-flow/extra-bundles";
+import { STORAGE_LABELS } from "@/lib/customer-flow/storage";
+import { operatingHoursCount } from "@/lib/customer-flow/load-hours";
+import { useBackLayer } from "@/lib/customer-flow/use-back-layer";
+import { HoursPicker } from "./HoursPicker";
+import { UserReports } from "./UserReports";
+import { QuotePreview } from "./QuotePreview";
+import { quoteTotal } from "@/lib/customer-flow/quote-document";
+
+const TITLE: Record<Stage, string> = { method: "طريقة التقدير", value: "الاستهلاك", voltage: "نظام التشغيل", "inv-mode": "تحديد الإنفرتر", load: "حمل الذروة", brand: "ماركة الإنفرتر", inverter: "قدرة الإنفرتر", night: "نسبة الاستهلاك", storage: "البطاريات والتخزين", extras: "بنود إضافية", result: "عرض السعر", purchase: "طلب الشراء" };
+const DIGITS = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[^\d.]/g, "");
+const money = (v: number) => "$" + v.toLocaleString("en-US", { maximumFractionDigits: 2 });
+export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: () => void }) {
+  const { data: catalog } = useSuspenseQuery(catalogQuery()), items = catalog.items, price = catalog.kwh_price;
+  const [flow, dispatch] = useReducer(flowReducer, { current: initialFlow(path), past: [] });
+  const s = flow.current, stage = s.stage;
+  const [error, setError] = useState(""), [preview, setPreview] = useState(false), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
+  const [customer, setCustomer] = useState({ name: "", phone: "", gov: "", city: "", pay: "" });
+  const send = useServerFn(sendQuoteRequest);
+  const edit = (patch: Partial<FlowState>) => { setError(""); dispatch({ type: "edit", patch }); };
+  const go = (next: Stage, patch: Partial<FlowState> = {}) => { setError(""); dispatch({ type: "next", stage: next, patch }); };
+  const back = () => { setError(""); setDone(false); if (flow.past.length) dispatch({ type: "back" }); else onExit(); };
+  useBackLayer(true, back);
+  const safely = (fn: () => void) => { try { fn(); } catch (err) { setError(errMsg(err)); } };
+  const options = stage === "brand" || stage === "inverter" ? availableInverters(s, items, price) : [];
+  const brands = [...new Set(options.map((o) => brandOf(o.key)))];
+  const chooseOptions = (nextState: FlowState) => {
+    const opts = availableInverters(nextState, items, price);
+    if (!opts.length) { setError("لا يوجد إنفرتر مناسب لهذا النوع والحمل ضمن حدود المنظومة؛ اختر النوع الآخر أو تواصل مع فريق أكتس"); return; }
+    const list = [...new Set(opts.map((o) => brandOf(o.key)))];
+    go(list.length > 1 ? "brand" : "inverter", { invMode: nextState.invMode, load: nextState.load, brand: "", inverter: null });
+  };
+  const finishBuild = (nextState: FlowState) => {
+    const quote = buildQuote(nextState, items, price), built = { ...nextState, ...quote };
+    go(afterEquipment(built, items, price), { ...quote, inverter: nextState.inverter, night: nextState.night, useHours: nextState.useHours });
+  };
+  const pickInverter = (inverter: InvPick) => safely(() => {
+    const next = { ...s, inverter };
+    if (hoursInput(s)) finishBuild(next); else go("night", { inverter, useHours: false });
+  });
+  const nextAfterStorage = (lines: FlowState["lines"]) => { const state = { ...s, lines }; go(hasExtras(state, items) ? "extras" : "result", { lines }); };
+  const battery = stage === "storage" ? batteryOptions(s, items, price) : null;
+  const storage = stage === "storage" ? storageOptions(s, items, price) : [];
+  const resultLines = stage === "result" || stage === "purchase" ? withExtras(s, items) : s.lines;
+  const total = quoteTotal(resultLines), need = dailyFor(s, price), warning = acPanelWarning(resultLines, items, F);
+  const valueReady = Number(s.amount) > 0 && (!hoursInput(s) || operatingHoursCount(s.periods) > 0);
+  const valueLabel = path === "res" || s.method === "bill" ? "كم تدفع الفاتورة الشهرية بالريال اليمني؟" : s.method === "diesel" ? "كم لتر ديزل تستهلك شهرياً؟" : s.unit === "month" ? "كم استهلاكك الشهري بالكيلووات؟" : s.unit === "day" ? "كم استهلاكك اليومي بالكيلووات؟" : "ما متوسط الحمل بالكيلووات في الساعة؟";
+
+  if (done) return <SuccessCard title="تم تأكيد طلب الشراء" desc="سيتواصل معك قسم المبيعات لتأكيد العنوان وموعد التسليم." onBack={onExit} backLabel="الرجوع للبداية" />;
+  return <div className="customer-wizard space-y-5">
+    <div className="flex items-center justify-between gap-2">
+      <Button variant="ghost" size="sm" onClick={back}><ArrowRight />رجوع</Button>
+      <span className="text-xs font-semibold text-muted-foreground">{path === "res" ? "السكني" : "التجاري"} · {TITLE[stage]}</span>
+    </div>
+    {!catalog.ok ? <div role="alert" className="space-y-3 text-sm text-destructive"><p>{catalog.error}</p><Button variant="glass" onClick={() => window.location.reload()}>إعادة المحاولة</Button></div> : <div className="customer-flow-body space-y-5" key={stage}>
+      {stage === "method" && <>
+        <StepTitle title="ما متوسط استهلاكك للطاقة؟" />
+        {([{ key: "bill", title: "فاتورة شهرية (ريال)", icon: Receipt }, { key: "kwh", title: "استهلاك (كيلووات)", icon: Gauge }, { key: "diesel", title: "استهلاك الديزل (لتر)", icon: Fuel }] as const).map((m) => <ChoiceCard key={m.key} title={m.title} selected={s.method === m.key} icon={<m.icon />} onClick={() => go("value", { method: m.key, amount: "", unit: "month", useHours: false })} />)}
+      </>}
+      {stage === "value" && <>
+        {path === "com" && s.method === "kwh" && <div className="grid grid-cols-3 gap-2">{([['month', 'شهري'], ['day', 'يومي'], ['hour', 'بالساعة']] as const).map(([unit, label]) => <Button key={unit} variant={s.unit === unit ? "hero" : "glass"} aria-pressed={s.unit === unit} onClick={() => edit({ unit, useHours: unit === "hour", lines: [], inverter: null })}>{label}</Button>)}</div>}
+        <Field label={valueLabel}><Input autoFocus aria-label={valueLabel} placeholder="0" inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="h-16 text-center text-2xl" /></Field>
+        {hoursInput(s) && <HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} dailyPreview={Number(s.amount) * operatingHoursCount(s.periods)} />}
+        <p className="text-center text-xs text-muted-foreground">سعر الكيلووات: <b>{price} ريال</b></p>
+        <Button variant="hero" size="lg" className="w-full" disabled={!valueReady} onClick={() => safely(() => {
+          const next = stageAfterValue(s, price);
+          if (next === "night" && hoursInput(s)) finishBuild(s); else go(next, { inverter: null, voltage: null, invMode: null, brand: "", lines: [] });
+        })}>متابعة</Button>
+      </>}
+      {stage === "voltage" && <>
+        <StepTitle title="ما نوع نظام التشغيل والبطاريات المطلوب لمنظومتك؟" />
+        <p className="text-sm text-muted-foreground">الاحتياج اليومي: {need.toFixed(1)} كيلووات ساعة</p>
+        <ChoiceCard title="نظام جهد عالي (High Voltage - HV)" selected={s.voltage === "hv"} icon={<Zap />} onClick={() => go("inv-mode", { voltage: "hv", inverter: null, brand: "" })} />
+        <ChoiceCard title="نظام جهد منخفض (Low Voltage - 48V)" selected={s.voltage === "lv"} icon={<BatteryCharging />} onClick={() => go("inv-mode", { voltage: "lv", inverter: null, brand: "" })} />
+      </>}
+      {stage === "inv-mode" && <>
+        <StepTitle title="كيف تحب نحدد الإنفرتر؟" />
+        <ChoiceCard title="أقصى حمل تشغيلي (تكتب الكيلووات)" icon={<Zap />} selected={s.invMode === "load"} onClick={() => go("load", { invMode: "load", load: "", brand: "" })} />
+        <ChoiceCard title="اختيار الإنفرتر بنفسك" icon={<Wrench />} selected={s.invMode === "pick"} onClick={() => safely(() => chooseOptions({ ...s, invMode: "pick", load: "" }))} />
+      </>}
+      {stage === "load" && <>
+        <Field label="أدخل حمل الذروة (kW) لتحديد قدرة الإنفرتر المناسب:"><Input inputMode="decimal" dir="ltr" value={s.load} placeholder="كيلووات (مثال 10)" onChange={(e) => edit({ load: DIGITS(e.target.value) })} /></Field>
+        <Button variant="hero" size="lg" className="w-full" disabled={!(Number(s.load) > 0)} onClick={() => safely(() => chooseOptions(s))}>اختر الأنسب</Button>
+      </>}
+      {stage === "brand" && <>
+        <StepTitle title="اختر ماركة الإنفرتر:" />
+        {brands.map((brand) => <ChoiceCard key={brand} title={BRAND_LABEL[brand] ?? brand} selected={s.brand === brand} icon={<Zap />} onClick={() => go("inverter", { brand })} />)}
+      </>}
+      {stage === "inverter" && <>
+        <StepTitle title={s.invMode === "load" ? `الإنفرترات التي تغطي حمل ${s.load} kW — اختر القدرة والعدد:` : "اختر الإنفرتر:"} />
+        {groupBySize(options.filter((o) => !s.brand || brandOf(o.key) === s.brand)).map((group) => {
+          const pick = group.brands[0]; if (!pick) return null;
+          return <ChoiceCard key={`${group.kw}-${group.three}-${group.hv}`} title={`${pick.units > 1 ? `${pick.units} × ` : ""}${pick.kw}kw إنفرتر ${pick.hv ? "هاي فولتج" : pick.three ? "ثري فاز" : "سنجل فاز"}`} desc={`${money(pick.price)} للوحدة — الإجمالي ${money(pick.cost)}`} selected={s.inverter?.key === pick.key} icon={<Zap />} onClick={() => pickInverter(pick)} />;
+        })}
+      </>}
+      {stage === "night" && <>
+        <StepTitle title="اختر نسبة الاستهلاك" />
+        {nightOptions(s.inverter ? equationType(s, price) : path).map((night) => <ChoiceCard key={night} selected={s.night === night && !s.useHours} title={`نهار ${100 - night}٪ / ليل ${night}٪`} icon={night === 50 ? <SunMoon /> : night === 70 ? <Moon /> : <Sun />} onClick={() => safely(() => finishBuild({ ...s, night, useHours: false }))} />)}
+        {(s.inverter ? equationType(s, price) === "com" : path === "com") && <>
+          <Button variant={s.useHours ? "hero" : "glass"} size="lg" className="w-full" onClick={() => edit({ useHours: true })}>حسب ساعات التشغيل</Button>
+          {s.useHours && <><HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} /><Button variant="hero" size="lg" className="w-full" disabled={operatingHoursCount(s.periods) === 0} onClick={() => safely(() => finishBuild(s))}>متابعة بالساعات المحددة</Button></>}
+        </>}
+      </>}
+      {stage === "storage" && <>
+        <StepTitle title={storage.length ? "اختر نظام تخزين الطاقة:" : "اختر نوع البطارية:"} />
+        {battery?.opts.map((option) => <ChoiceCard key={option} title={LV_BAT_LABELS[option]} selected={battery.current === option} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, option, items, price)))} />)}
+        {storage.map((group) => <div key={group.g} className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{group.label}</p>{group.opts.map((option) => <ChoiceCard key={option} title={STORAGE_LABELS[option]} selected={false} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, option, items, price)))} />)}</div>)}
+      </>}
+      {stage === "extras" && <>
+        <StepTitle title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
+        {([['gnd', 'grounding', 'بند التأريض'], ['lp', 'lightning', 'بند مانعات الصواعق']] as const).filter(([, category]) => items.some((i) => i.category === category)).map(([key, , label]) => <ChoiceCard key={key} title={label} selected={s.extras[key]} icon={<Check />} onClick={() => edit({ extras: { ...s.extras, [key]: !s.extras[key] } })} />)}
+        {items.filter((i) => i.key.startsWith(MOUNT_PREFIX)).map((item) => <ChoiceCard key={item.key} title={item.name} desc={`${money(Number(item.price))} للوح الواحد`} selected={s.extras.mount === item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === item.key ? null : item.key } })} />)}
+        <Button variant="hero" size="lg" className="w-full" onClick={() => go("result")}>متابعة</Button>
+      </>}
+      {stage === "result" && <>
+        <div className="text-center"><StepTitle title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
+        <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
+        <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={s.useHours || hoursInput(s) ? s.periods.length ? Array.from({ length: 24 }, (_, hour) => { const active = s.periods.some((p) => p.from < p.to ? hour >= p.from && hour < p.to : hour >= p.from || hour < p.to); return active ? need / operatingHoursCount(s.periods) : 0; }) : null : null} city={customer.gov} customer={customer.name} />
+        <Button variant="glass" size="lg" className="w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
+        <Button variant="ghost" size="lg" className="w-full" onClick={onExit}>الرجوع للبداية</Button>
+      </>}
+      {stage === "purchase" && <>
+        <StepTitle title="بيانات الشراء وموقع التسليم" />
+        <Field label="الاسم *"><Input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} maxLength={120} /></Field>
+        <Field label="رقم الهاتف / واتساب *"><Input dir="ltr" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[^\d+\s-]/g, "") })} maxLength={20} /></Field>
+        <Field label="المحافظة"><SelectBox value={customer.gov} onChange={(gov) => setCustomer({ ...customer, gov })} options={GOVERNORATES} placeholder="اختر" /></Field>
+        <Field label="المدينة"><Input value={customer.city} onChange={(e) => setCustomer({ ...customer, city: e.target.value })} maxLength={40} /></Field>
+        <Field group label="طريقة الدفع">{([{ key: 'cod', title: 'الدفع عند الاستلام', icon: Receipt }, { key: 'net', title: 'التحويل عبر شبكة محلية', icon: Network }, { key: 'wallet', title: 'التحويل عبر المحافظ الإلكترونية', icon: Zap }] as const).map((pay) => <ChoiceCard key={pay.key} title={pay.title} selected={customer.pay === pay.key} icon={<pay.icon />} onClick={() => setCustomer({ ...customer, pay: pay.key })} />)}</Field>
+        {customer.pay && customer.pay !== "cod" && <p className="text-sm leading-relaxed text-muted-foreground">أكتس لاستيراد أنظمة الطاقة · <bdi>773903901</bdi><br />حوّل المبلغ ثم أرسل إشعار التحويل عبر واتساب لتأكيد الطلب.</p>}
+        <Button variant="hero" size="lg" className="w-full" disabled={busy || !customer.pay || !customer.name.trim() || !customer.gov || customer.phone.replace(/\D/g, "").length < 9} onClick={async () => {
+          setBusy(true); setError("");
+          try { await send({ data: { path, method: "kwh", amount: need * 30, night: nightFor(s) >= 60 ? 70 : nightFor(s) <= 40 ? 30 : 50, name: customer.name, phone: customer.phone, city: [customer.gov, customer.city].filter(Boolean).join(" - "), system: `${path === "res" ? "[النظام السكني]" : "[النظام التجاري]"} ${s.title} — ${money(total)} — دفع: ${customer.pay}`.slice(0, 300), reports: [] } }); setDone(true); }
+          catch (err) { setError(errMsg(err)); } finally { setBusy(false); }
+        }}>{busy ? "جارٍ الإرسال..." : "تأكيد الشراء"}</Button>
+      </>}
+    </div>}
+    {warning && <p role="alert" className="text-sm text-destructive">{warning}</p>}
+    {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+    <QuotePreview open={preview} onOpenChange={setPreview} title={s.title} lines={resultLines} />
+  </div>;
+}
