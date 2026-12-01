@@ -9,7 +9,7 @@ export const Route = createFileRoute("/quote")({
       { title: "احسب منظومتك واطلب عرض سعر — ACTES أكتس للطاقة" },
       { name: "description", content: "احسب منظومة الطاقة الشمسية المناسبة لمنزلك أو منشأتك في خطوات بسيطة واطلب عرض سعر من أكتس." },
       { property: "og:title", content: "احسب منظومتك واطلب عرض سعر — ACTES" },
-      { property: "og:description", content: "ثلاث فئات منظومات محسوبة وفق فاتورتك ونمط استهلاكك، مع تقارير PVsyst ومخططات SLD." },
+      { property: "og:description", content: "قدّر منظومتك السكنية أو التجارية وفق الفاتورة وساعات التشغيل، واختر الإنفرتر والتخزين واعرض السعر ودراسات الطاقة." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

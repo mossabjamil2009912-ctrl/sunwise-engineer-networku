@@ -28,6 +28,13 @@ export function flowReducer(flow: FlowHistory, action: FlowAction): FlowHistory 
 export const hoursInput = (s: FlowState) => s.path === "com" && s.method === "kwh" && s.unit === "hour";
 export const dailyFor = (s: FlowState, price: number) => dailyNeed(s.path, s.method, Number(s.amount), price, s.unit, operatingHoursCount(s.periods));
 export const nightFor = (s: FlowState) => s.useHours || hoursInput(s) ? nightPctFromHours(s.periods) : F.night[s.night];
+export function hourlyLoads(s: FlowState, price: number): number[] | null {
+  if (!s.useHours && !hoursInput(s)) return null;
+  const hours = operatingHoursCount(s.periods);
+  if (hours === 0) return null;
+  const perHour = dailyFor(s, price) / hours;
+  return Array.from({ length: 24 }, (_, hour) => s.periods.some((p) => p.from < p.to ? hour >= p.from && hour < p.to : p.from > p.to && (hour >= p.from || hour < p.to)) ? perHour : 0);
+}
 export function presetFor(s: FlowState, price: number): Preset | null {
   return (s.path === "res" ? optionsForResBill(Number(s.amount), price) : optionsForCom(s.method, Number(s.amount), price, s.unit, operatingHoursCount(s.periods)))[0] ?? null;
 }

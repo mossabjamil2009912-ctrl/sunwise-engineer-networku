@@ -43,6 +43,7 @@
   --color-silver: var(--silver);
   --color-ink: var(--foreground);
   --color-ink-foreground: var(--background);
+  --color-overlay: oklch(0.12 0 0);
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-input: var(--input);

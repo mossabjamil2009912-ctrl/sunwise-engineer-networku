@@ -8,6 +8,6 @@
 - [ ] Rebuild native mobile/desktop wrappers for new published URL (blocked by publication and external native packaging)
 
 ## Customer reference flows
-- [ ] Port isolated residential/commercial calculation rules and catalog items
-- [ ] Implement branching wizard, hours, inverter, storage, extras, and result actions
-- [ ] Verify both new flows and unchanged industrial/agricultural paths
+- [x] Port isolated residential/commercial calculation rules and catalog items
+- [x] Implement branching wizard, hours, inverter, storage, extras, and result actions
+- [x] Verify both new flows and unchanged industrial/agricultural paths

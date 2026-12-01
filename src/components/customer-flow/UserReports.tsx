@@ -142,8 +142,8 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     <Button variant="glass" type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</Button>
     <Button variant="glass" type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</Button>
     {err && !dlg && <p className="text-center text-xs font-semibold text-destructive">{err}</p>}
-    {dlg && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/60 p-4" onClick={() => !busy && setDlg(null)}>
-      <div className="flex w-full max-w-sm flex-col gap-3 rounded-lg bg-card p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+    {dlg && <div role="dialog" aria-modal="true" aria-label={dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"} className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/60 p-4" onClick={() => !busy && setDlg(null)}>
+      <div className="flex max-h-[92dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-lg bg-elevated p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between"><b>{dlg === "pv" ? "دراسة PVsyst" : "دراسة الجدوى الاقتصادية"}</b><Button variant="glass" type="button" aria-label="إغلاق" onClick={() => setDlg(null)}><X className="h-4 w-4" /></Button></div>
         {dlg === "pv" ? <>
           <div className="text-xs font-bold">الميلان (درجة)</div>
@@ -168,8 +168,8 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
         <Button variant="glass" type="button" disabled={busy} onClick={() => void (dlg === "pv" ? pvsyst() : feas())} className="rounded-lg bg-primary py-3 text-sm font-bold text-primary-foreground disabled:opacity-50">{busy ? "جارٍ الإنشاء..." : "إنشاء الدراسة"}</Button>
       </div>
     </div>}
-    {view && <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/70 p-2" onClick={close}>
-      <div className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-card shadow-2xl" onClick={(e) => e.stopPropagation()}>
+    {view && <div role="dialog" aria-modal="true" aria-label={view.title} className="fixed inset-0 z-50 flex items-center justify-center bg-overlay/70 p-2" onClick={close}>
+      <div className="flex h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-lg bg-elevated shadow-2xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex flex-wrap items-center gap-1.5 border-b p-2">
           <b className="min-w-0 flex-1 truncate text-sm">{view.title}</b>
           {view.isSld && <>
@@ -190,7 +190,7 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
         <div className="flex flex-wrap gap-2 border-t p-2">
           {view.url ? <Button variant="glass" type="button" onClick={() => save(required(view.url), view.file)} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Download className="h-4 w-4" />حفظ PDF</Button>
             : <Button variant="glass" type="button" onClick={printHtml} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-primary py-2 text-sm font-bold text-primary-foreground"><Printer className="h-4 w-4" />طباعة / حفظ PDF</Button>}
-          {view.extra && <Button variant="glass" type="button" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }} className="flex flex-1 items-center justify-center gap-1 rounded-md bg-ink py-2 text-sm font-bold text-ink-foreground"><Download className="h-4 w-4" />{view.extra.label}</Button>}
+          {view.extra && <Button variant="glass" type="button" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }} className="flex flex-1 items-center justify-center gap-1 rounded-md py-2 text-sm font-bold text-foreground"><Download className="h-4 w-4" />{view.extra.label}</Button>}
         </div>
       </div>
     </div>}

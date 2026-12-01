@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { HtmlZoomView } from "./HtmlZoomView";
 import { quoteHtml, quotePdf } from "@/lib/customer-flow/quote-document";
 import type { EqLine } from "@/lib/customer-flow/formulas";
+import { useBackLayer } from "@/lib/customer-flow/use-back-layer";
 
 export function QuotePreview({ open, onOpenChange, title, lines }: { open: boolean; onOpenChange: (open: boolean) => void; title: string; lines: EqLine[] }) {
   const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  useBackLayer(open, () => onOpenChange(false));
   const html = quoteHtml(title, lines);
   const run = async (share: boolean) => {
     setBusy(true); setError("");

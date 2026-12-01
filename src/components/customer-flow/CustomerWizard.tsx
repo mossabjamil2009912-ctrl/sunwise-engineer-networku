@@ -8,7 +8,7 @@ import { ChoiceCard, Field, SelectBox, StepTitle, SuccessCard, errMsg } from "@/
 import { catalogQuery } from "@/lib/queries";
 import { sendQuoteRequest } from "@/lib/acts.functions";
 import { GOVERNORATES } from "@/lib/acts-data";
-import { afterEquipment, availableInverters, batteryOptions, buildQuote, dailyFor, equationType, flowReducer, hasExtras, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, withExtras, type FlowState, type Stage } from "@/lib/customer-flow/flow";
+import { afterEquipment, availableInverters, batteryOptions, buildQuote, dailyFor, equationType, flowReducer, hasExtras, hourlyLoads, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, withExtras, type FlowState, type Stage } from "@/lib/customer-flow/flow";
 import { brandOf, BRAND_LABEL, groupBySize, type InvPick } from "@/lib/customer-flow/sizing";
 import { F, acPanelWarning } from "@/lib/customer-flow/formulas";
 import { LV_BAT_LABELS } from "@/lib/customer-flow/lv-battery";
@@ -129,7 +129,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       {stage === "result" && <>
         <div className="text-center"><StepTitle title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
         <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
-        <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={s.useHours || hoursInput(s) ? s.periods.length ? Array.from({ length: 24 }, (_, hour) => { const active = s.periods.some((p) => p.from < p.to ? hour >= p.from && hour < p.to : hour >= p.from || hour < p.to); return active ? need / operatingHoursCount(s.periods) : 0; }) : null : null} city={customer.gov} customer={customer.name} />
+        <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={hourlyLoads(s, price)} city={customer.gov} customer={customer.name} />
         <Button variant="glass" size="lg" className="w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
         <Button variant="ghost" size="lg" className="w-full" onClick={onExit}>الرجوع للبداية</Button>
       </>}

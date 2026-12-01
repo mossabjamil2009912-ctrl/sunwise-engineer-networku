@@ -26,7 +26,7 @@ export function PdfView({ url, autoRotate = true }: { url: string; autoRotate?: 
             const pdfjs = await import("pdfjs-dist");
             const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
             pdfjs.GlobalWorkerOptions.workerSrc = worker;
-            return pdfjs.getDocument({ url, useSystemFonts: true }).promise;
+            return pdfjs.getDocument({ url, useSystemFonts: true, useWasm: false }).promise;
           })() };
         }
         const doc = await docRef.current.doc;
