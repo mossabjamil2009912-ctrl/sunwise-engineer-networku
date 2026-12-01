@@ -39,3 +39,5 @@ use the editor.
 - Keep reference customer-flow calculations and reports isolated under customer-flow; residential/commercial use that engine while industrial/agricultural retain their existing engine.
 - Customer sizing uses public live CRM item prices with isolated reference formula defaults; do not imply private live formula settings were fetched.
 - Customer wizard navigation restores prior answer snapshots; deriving later options from those answers prevents stale equipment after backtracking.
+- All document previews share ReportWindow and DocumentToolbar; keep tools outside the scroll area so navigation and zoom remain accessible.
+- PDF previews render only the selected page with bounded canvas resolution; preserve client-only loading to protect SSR and phone memory.

@@ -9,10 +9,11 @@ type Options = {
   max?: number;
   initial?: number;
   doubleTapZoom?: (current: number) => number;
+  onInteraction?: () => void;
 };
 
 // Shared scroll-container zoom/pan controller: buttons, Ctrl+wheel, two-finger pinch, drag, double-click.
-export function usePinchZoom({ min = 1, max = 5, initial = 1, doubleTapZoom }: Options = {}) {
+export function usePinchZoom({ min = 1, max = 5, initial = 1, doubleTapZoom, onInteraction }: Options = {}) {
   const scroller = useRef<HTMLDivElement>(null);
   const [zoom, setZoomState] = useState(initial);
   const zoomRef = useRef(initial);
@@ -20,6 +21,8 @@ export function usePinchZoom({ min = 1, max = 5, initial = 1, doubleTapZoom }: O
   boundsRef.current = { min, max };
   const dblRef = useRef(doubleTapZoom);
   dblRef.current = doubleTapZoom;
+  const interactionRef = useRef(onInteraction);
+  interactionRef.current = onInteraction;
   zoomRef.current = zoom;
 
   const setZoom = useCallback((next: number) => {
@@ -34,6 +37,7 @@ export function usePinchZoom({ min = 1, max = 5, initial = 1, doubleTapZoom }: O
     const z = zoomRef.current;
     const clamped = clampZoom(next, boundsRef.current.min, boundsRef.current.max);
     if (clamped === z) return;
+    interactionRef.current?.();
     if (!sc) { zoomRef.current = clamped; setZoomState(clamped); return; }
     const r = sc.getBoundingClientRect();
     const px = (cx ?? r.left + r.width / 2) - r.left;

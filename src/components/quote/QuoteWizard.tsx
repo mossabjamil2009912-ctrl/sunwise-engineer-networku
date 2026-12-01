@@ -145,19 +145,17 @@ export function QuoteWizard() {
               {SYSTEMS.map((x, i) => {
                 const on = path === x.id;
                 return (
-                  <button key={x.id} type="button" aria-pressed={on} style={{ animationDelay: `${i * 70}ms` }}
+                  <Button variant="outline" key={x.id} type="button" aria-pressed={on} style={{ animationDelay: `${i * 70}ms` }}
                     onClick={() => { setPath(x.id); setMethod("bill"); setNight(null); setAmount(""); setLoad(""); setLoadQ(false); setStep(1); }}
-                    className={cn(x.glass, "animate-rise group relative flex w-full items-center gap-3 overflow-hidden rounded-2xl p-3.5 text-right transition-all active:scale-[0.98]", on && "ring-2 ring-primary/70 shadow-glow")}>
-                    <span className={cn("pointer-events-none absolute -left-8 -top-8 size-28 rounded-full blur-2xl", x.halo)} />
-                    <span className={cn("absolute inset-y-0 right-0 w-1", x.bar)} />
-                    <span className={cn("relative flex size-12 shrink-0 items-center justify-center rounded-xl", x.iconBg)}><x.icon className="size-6" /></span>
+                    className={cn("animate-rise group relative flex h-auto min-h-20 w-full items-center justify-start gap-3 rounded-md bg-card p-3.5 text-right", on && "border-primary bg-primary/5")}>
+                    <span className="relative flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground"><x.icon className="size-6" /></span>
                     <span className="relative min-w-0 flex-1">
                       <span className="block text-[15px] font-bold">{x.title}</span>
                       <span className="mt-1.5 flex flex-wrap gap-1">
-                        {x.tags.map((t) => <span key={t} className="rounded-full border border-border-strong bg-background/40 px-2 py-0.5 text-[10px] text-silver">{t}</span>)}
+                        {x.tags.map((t) => <span key={t} className="text-sm font-normal text-muted-foreground">{t}</span>)}
                       </span>
                     </span>
-                  </button>
+                  </Button>
                 );
               })}
             </div>

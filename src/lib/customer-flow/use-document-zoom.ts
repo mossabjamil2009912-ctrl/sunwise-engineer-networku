@@ -3,10 +3,10 @@ import { fitDocument, type ViewSize } from "./document-view";
 import { usePinchZoom } from "./use-pinch-zoom";
 
 export function useDocumentZoom(size: ViewSize, identity: string | number, initialFit: "width" | "page" = "width") {
-  const controller = usePinchZoom({ min: 0.05, max: 5, initial: 1 });
+  const [mode, setMode] = useState<"width" | "page" | "custom">(initialFit);
+  const controller = usePinchZoom({ min: 0.05, max: 5, initial: 1, onInteraction: () => setMode("custom") });
   const { scroller, setZoom, zoomAt } = controller;
   const [available, setAvailable] = useState<ViewSize>({ width: 0, height: 0 });
-  const [mode, setMode] = useState<"width" | "page" | "custom">(initialFit);
   const applied = useRef<string | number | null>(null);
   useEffect(() => {
     const el = scroller.current;
@@ -26,12 +26,6 @@ export function useDocumentZoom(size: ViewSize, identity: string | number, initi
       if (scroller.current) { scroller.current.scrollLeft = 0; scroller.current.scrollTop = 0; }
     } else if (mode !== "custom") setZoom(fitDocument(size, available, mode));
   }, [size.width, size.height, available.width, available.height, identity, initialFit, mode, setZoom, scroller]);
-  // Pinch/mouse changes also release fit mode, so resizing cannot override the reader's chosen zoom.
-  const previousZoom = useRef(controller.zoom);
-  useEffect(() => {
-    if (previousZoom.current !== controller.zoom && mode !== "custom" && available.width && size.width && Math.abs(controller.zoom - fitDocument(size, available, mode)) > 0.001) setMode("custom");
-    previousZoom.current = controller.zoom;
-  }, [controller.zoom, mode, available, size]);
   const change = (zoom: number) => { setMode("custom"); zoomAt(zoom); };
   const fit = (next: "width" | "page") => { setMode(next); setZoom(fitDocument(size, available, next)); if (scroller.current) { scroller.current.scrollLeft = 0; scroller.current.scrollTop = 0; } };
   return { ...controller, mode, change, fit };

@@ -13,6 +13,6 @@
 - [x] Verify both new flows and unchanged industrial/agricultural paths
 
 ## Daylight interface and study windows
-- [ ] Match daylight colors and buttons to reference user presentation
-- [ ] Unify large report windows and accessible zoom/pan/page controls
-- [ ] Verify mobile/desktop reports, downloads, navigation, and unchanged calculations
+- [x] Match daylight colors and buttons to reference user presentation
+- [x] Unify large report windows and accessible zoom/pan/page controls
+- [x] Verify mobile/desktop reports, downloads, navigation, and unchanged calculations

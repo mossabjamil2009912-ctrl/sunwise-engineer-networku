@@ -25,11 +25,11 @@ export function PdfView({ url, autoRotate: _autoRotate = false }: { url: string;
         const worker = (await import("pdfjs-dist/build/pdf.worker.min.mjs?url")).default;
         pdfjs.GlobalWorkerOptions.workerSrc = worker;
         loaded = await pdfjs.getDocument({ url, useSystemFonts: true, useWasm: false }).promise;
-        if (dead) { await loaded.destroy(); return; }
+        if (dead) { await loaded.loadingTask.destroy(); return; }
         setDoc(loaded);
       } catch (err) { if (!dead) { setError(err instanceof Error ? err.message : "تعذّر تحميل المستند"); setRendering(false); } }
     })();
-    return () => { dead = true; if (loaded) void loaded.destroy(); };
+    return () => { dead = true; if (loaded) void loaded.loadingTask.destroy(); };
   }, [url]);
   useEffect(() => {
     if (!doc) return;
