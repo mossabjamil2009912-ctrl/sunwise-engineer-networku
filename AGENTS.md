@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Imported application architecture
+- Keep the target TanStack Start bootstrap and pinned framework versions; imported application screens use file-based routes.
+- Keep CRM calls behind server functions and a server-only bridge; never expose privileged provider credentials to the browser.
+- Use project-owned asset pointers for imported media; this avoids depending on the source repository for image delivery.
+- Keep the existing CRM bridge during migration until schema, records, and any identities are supplied and verified in Cloud; do not silently cut off existing production callers.
+- Register the existing offline worker only through its guarded registrar; development and previews must remain uncontrolled.
+- Native wrappers are external packaging targets, not a replacement for the deployed web runtime.

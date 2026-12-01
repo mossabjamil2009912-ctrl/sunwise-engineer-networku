@@ -1,0 +1,93 @@
+[
+  {
+    "capability": "code",
+    "source": "GitHub public repository",
+    "outcome": "import",
+    "status": "verified",
+    "next_action": "Seven content routes imported; 12 source tests passed; browser navigation, catalog calculation, engineer search/profile, join step and invalid review link checked without runtime errors."
+  },
+  {
+    "capability": "schema",
+    "source": "External ACTES CRM API; no database schema supplied",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Obtain CRM schema/export before migrating its underlying database"
+  },
+  {
+    "capability": "records",
+    "source": "Bundled sample engineers and public live CRM catalog",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Request application record exports; retain CRM integration until cutover"
+  },
+  {
+    "capability": "auth identities",
+    "source": "No app sign-in code or auth export detected",
+    "outcome": "migrate",
+    "status": "pending",
+    "next_action": "Confirm whether CRM users are in migration scope and obtain export if applicable"
+  },
+  {
+    "capability": "authorization",
+    "source": "Public CRM actions and token-based service reviews",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Public reads and invalid review token checked. Valid review token and safe production write/read-back need CRM test records and administration access."
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "Bundled images plus CRM upload endpoint",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "48 bundled images uploaded to project asset storage and rendered. CRM uploaded file export and native downloadable packages were not supplied."
+  },
+  {
+    "capability": "external providers",
+    "source": "ACTES CRM public bridge",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "CRM live catalog returned 40 presets and app calculated a live quote. Registration, uploads, requests and valid reviews retained but live writes need safe test/read-back/cleanup access."
+  },
+  {
+    "capability": "public endpoints",
+    "source": "No source app HTTP routes detected",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None detected beyond server functions"
+  },
+  {
+    "capability": "callbacks and webhooks",
+    "source": "No source app callbacks/webhooks detected",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None detected"
+  },
+  {
+    "capability": "schedules",
+    "source": "No source schedule detected",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None detected"
+  },
+  {
+    "capability": "secrets",
+    "source": "Optional ACTES_CRM_BRIDGE URL override; no required keys detected",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "Default bridge responds successfully"
+  },
+  {
+    "capability": "cutover",
+    "source": "Existing CRM and native desktop/mobile wrapper target source app",
+    "outcome": "preserve",
+    "status": "pending",
+    "next_action": "Publish web app; native wrapper rebuild and database cutover require separate source/service exports"
+  },
+  {
+    "capability": "verification",
+    "source": "Routing, quote calculator, join, engineer profiles, review links, PWA",
+    "outcome": "verify",
+    "status": "pending",
+    "next_action": "Web preview and 12 tests verified. Offline generated worker and native wrappers cannot be verified until publish/package. Data migration awaits CRM source schema and sanitized exports."
+  }
+]

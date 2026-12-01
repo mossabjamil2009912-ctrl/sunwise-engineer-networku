@@ -1,0 +1,38 @@
+{
+  "name": "ACTES – منصة أكتس لأنظمة الطاقة وحلولها",
+  "short_name": "ACTES",
+  "description": "عروض أسعار منظومات الطاقة، دليل المهندسين المعتمدين، وانضمام الكفاءات الهندسية.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141b2d",
+  "theme_color": "#141b2d",
+  "categories": [
+    "business",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "/__l5e/assets-v1/80f7f50e-2db4-4293-be58-bd2774d83897/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/__l5e/assets-v1/ee1af5bd-a42c-490c-8015-4bab554d11f4/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/__l5e/assets-v1/ee1af5bd-a42c-490c-8015-4bab554d11f4/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
