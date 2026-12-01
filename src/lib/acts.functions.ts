@@ -7,6 +7,7 @@ import type { EqItem } from "./customer-flow/formulas";
 // everything and is where staff review quotes, service requests, engineer sign-ups and ratings.
 
 const crm = async () => (await import("./crm.server")).callCrm;
+const main = async () => (await import("./main-bridge.server")).callMainBridge;
 const opt = (n: number) => z.string().trim().max(n).optional().nullable().transform((v) => v || null);
 const Phone = z.string().trim().min(6, "رقم الهاتف قصير").max(20).regex(/^[+\d\s-]+$/, "رقم الهاتف غير صحيح");
 const Url = z.string().url().max(2000);
@@ -46,13 +47,22 @@ export type Review = {
 };
 
 export type CatalogItem = Omit<EqItem, "specs"> & { specs: string[] };
-export type Catalog = { ok: boolean; kwh_price: number; presets: Preset[]; items: CatalogItem[]; error: string | null };
+export type Catalog = {
+  ok: boolean;
+  kwh_price: number;
+  presets: Preset[];
+  items: CatalogItem[];
+  formulas: unknown;
+  flow: unknown;
+  updated_at: string | null;
+  error: string | null;
+};
 
-/** Live kWh price and ready-made systems from the CRM; nothing is hard-coded in the app. */
+/** Live customer catalog and optional formulas/flow from the main project; never a local fallback. */
 export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Promise<Catalog> => {
   try {
-    const { getBridge } = await import("./crm.server");
-    const r = await getBridge<{ kwh_price: number; presets: Preset[]; items?: EqItem[] }>();
+    const { getMainBridge } = await import("./main-bridge.server");
+    const r = await getMainBridge<{ kwh_price: number; presets: Preset[]; items?: EqItem[]; formulas?: unknown; flow?: unknown; updated_at?: string }>();
     const presets = (r.presets ?? []).map((p) => ({
       type: p.type === "com" ? ("com" as const) : ("res" as const), group: String(p.group), title: String(p.title),
       panels: Number(p.panels) || 0, pw: Number(p.pw) || 0,
@@ -64,9 +74,9 @@ export const getCatalog = createServerFn({ method: "GET" }).handler(async (): Pr
       specs: Array.isArray(item.specs) ? item.specs.map(String) : [],
       active: item.active !== false, kind: item.kind ?? "item",
     }));
-    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, items, error: null };
+    return { ok: true, kwh_price: Number(r.kwh_price) || 0, presets, items, formulas: r.formulas ?? null, flow: r.flow ?? null, updated_at: r.updated_at ?? null, error: null };
   } catch (e) {
-    return { ok: false, kwh_price: 0, presets: [], items: [], error: e instanceof Error ? e.message : "تعذّر تحميل المنظومات" };
+    return { ok: false, kwh_price: 0, presets: [], items: [], formulas: null, flow: null, updated_at: null, error: e instanceof Error ? e.message : "تعذّر تحميل المنظومات" };
   }
 });
 
@@ -86,27 +96,37 @@ export const sendQuoteRequest = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => (await crm())<{ ok: boolean }>("quoteRequest", data));
 
+// Residential/commercial purchases use the main project; legacy industrial/agricultural calls stay unchanged.
+export const sendCustomerQuoteRequest = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) =>
+    z.object({
+      phone: Phone,
+      name: opt(120),
+      city: opt(80),
+      path: z.enum(["res", "com"]),
+      method: z.enum(["bill", "kwh", "diesel"]),
+      amount: z.number().positive().max(1e9),
+      night: z.union([z.literal(30), z.literal(50), z.literal(70)]),
+      system: z.string().trim().min(1).max(300),
+      reports: z.array(z.enum(["pvsyst", "sld"])).max(2),
+    }).parse(d),
+  )
+  .handler(async ({ data }) => (await main())<{ ok: boolean }>("quoteRequest", data));
+
 export const listEngineers = createServerFn({ method: "GET" }).handler(async () => {
   try {
-    const { sampleList } = await import("./sample-engineers");
-    const items = await (await crm())<Engineer[]>("listEngineers");
-    const samples = sampleList();
-    const seen = new Set(samples.flatMap((e) => [e.id, e.name?.trim()]));
-    const extra = (items ?? []).filter((e) => !seen.has(e.id) && !seen.has(e.name?.trim()));
-    return { items: [...samples, ...extra], offline: false };
+    const items = await (await main())<Engineer[]>("listEngineers");
+    return { items: items ?? [], offline: false };
   } catch {
-    const { sampleList } = await import("./sample-engineers");
-    return { items: sampleList(), offline: true };
+    return { items: [] as Engineer[], offline: true };
   }
 });
 
 export const getEngineer = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ id: z.string().uuid() }).parse(d))
-  .handler(async ({ data }) => {
-    const s = (await import("./sample-engineers")).sampleById(data.id);
-    if (s) return s;
-    return (await crm())<{ engineer: Omit<Engineer, "avg" | "count">; reviews: Review[] }>("getEngineer", data);
-  });
+  .handler(async ({ data }) =>
+    (await main())<{ engineer: Omit<Engineer, "avg" | "count">; reviews: Review[] }>("getEngineer", data),
+  );
 
 export const uploadFile = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
@@ -161,13 +181,24 @@ export const sendServiceRequest = createServerFn({ method: "POST" })
       attachments: z.array(z.object({ url: Url, name: z.string().max(200) })).max(8),
     }).parse(d),
   )
-  .handler(async ({ data }) => (await crm())<{ ok: boolean }>("serviceRequest", data));
+  .handler(async ({ data }) => (await main())<{ ok: boolean }>("serviceRequest", {
+    engineer_id: data.engineer_id,
+    name: data.name,
+    phone: data.phone,
+    service: data.service,
+    city: data.city,
+    notes: data.description,
+    governorate: data.governorate,
+    location: data.location,
+    description: data.description,
+    attachments: data.attachments,
+  }));
 
 export const getReviewInfo = createServerFn({ method: "GET" })
   .inputValidator((d: unknown) => z.object({ token: z.string().min(10).max(64) }).parse(d))
   .handler(async ({ data }) => {
     try {
-      const r = await (await crm())<{ service: string; status: string; engineer: string | null; name: string | null; reviewed: boolean }>("reviewInfo", data);
+      const r = await (await main())<{ service: string; status: string; engineer: string | null; name: string | null; reviewed: boolean }>("reviewInfo", data);
       return { ok: true as const, ...r };
     } catch (e) {
       return { ok: false as const, message: e instanceof Error ? e.message : "الرابط غير صحيح" };
@@ -179,11 +210,11 @@ export const submitReview = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
     z.object({ token: z.string().min(10).max(64), rating: Star, quality: Star, punctuality: Star, professionalism: Star, responsiveness: Star, comment: opt(1500), reviewer_name: opt(120) }).parse(d),
   )
-  .handler(async ({ data }) => (await crm())<{ ok: boolean }>("submitReview", data));
+  .handler(async ({ data }) => (await main())<{ ok: boolean }>("submitReview", data));
 
 export const reportReview = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ review_id: z.string().uuid(), reason: z.string().trim().min(3, "اكتب سبب الإبلاغ").max(500) }).parse(d))
-  .handler(async ({ data }) => (await crm())<{ ok: boolean }>("reportReview", data));
+  .handler(async ({ data }) => (await main())<{ ok: boolean }>("reportReview", data));
 
 export const sendReportRequest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) =>
@@ -197,7 +228,7 @@ export const sendReportRequest = createServerFn({ method: "POST" })
     }).parse(d),
   )
   .handler(async ({ data }) =>
-    (await crm())<{ ok: boolean }>("quoteRequest", {
+    (await main())<{ ok: boolean }>("quoteRequest", {
       phone: data.phone, name: data.name, city: data.city, path: "res", method: "bill", amount: data.price, night: 50,
       system: `${data.kind === "pvsyst" ? "طلب دراسة PVsyst" : "طلب مخطط SLD"} – ${data.system}`, reports: [data.kind],
     }),

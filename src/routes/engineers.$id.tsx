@@ -10,8 +10,6 @@ import { ServiceRequestSheet } from "@/components/engineers/ServiceRequestSheet"
 import type { Engineer, Review } from "@/lib/acts.functions";
 import { serviceDetails, serviceLabel } from "@/lib/acts-data";
 import { engineerQuery } from "@/lib/queries";
-import { useLocalReviews } from "@/hooks/use-local-reviews";
-import { RateEngineer } from "@/components/engineers/RateEngineer";
 
 type Data = { engineer: Omit<Engineer, "avg" | "count">; reviews: Review[] };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,8 +53,7 @@ function ProfilePage() {
   const { id } = Route.useParams();
   const live = useQuery(engineerQuery(id));
   const e = (live.data?.engineer ?? initial.engineer);
-  const local = useLocalReviews(id);
-  const rv = [...local.list, ...(live.data?.reviews ?? initial.reviews)];
+  const rv = live.data?.reviews ?? initial.reviews;
   const [open, setOpen] = useState(false);
   const avg = rv.length ? rv.reduce((a, r) => a + r.rating, 0) / rv.length : 0;
   const sub = (k: (typeof SUB)[number][0]) => (rv.length ? rv.reduce((a, r) => a + r[k], 0) / rv.length : 0);
@@ -79,7 +76,7 @@ function ProfilePage() {
           </div>
           <div className="mt-5 grid grid-cols-3 gap-2 text-center">
             <Metric v={String(e.years_exp)} l="سنوات خبرة" />
-            <Metric v={rv.length ? `★ ${avg.toFixed(1)}` : "—"} l={`${(e.review_total ?? rv.length - local.list.length) + local.list.length} تقييم`} />
+            <Metric v={rv.length ? `★ ${avg.toFixed(1)}` : "—"} l={`${e.review_total ?? rv.length} تقييم`} />
             <Metric v={String((e as { projects_total?: number }).projects_total ?? projects.length)} l="مشاريع" />
           </div>
         </div>
@@ -105,8 +102,6 @@ function ProfilePage() {
             </div>
           </section>
         )}
-
-        <RateEngineer onSubmit={local.add} />
 
         <Section icon={<MessageSquareQuote className="size-4" />} title="تقييمات العملاء">
           {rv.length === 0 ? <p className="text-sm text-muted-foreground">لا توجد تقييمات بعد.</p> : (

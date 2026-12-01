@@ -6,15 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCard, Field, SelectBox, StepTitle, SuccessCard, errMsg } from "@/components/acts/kit";
 import { catalogQuery } from "@/lib/queries";
-import { sendQuoteRequest } from "@/lib/acts.functions";
+import { sendCustomerQuoteRequest } from "@/lib/acts.functions";
 import { GOVERNORATES } from "@/lib/acts-data";
 import { afterEquipment, availableInverters, batteryOptions, buildQuote, dailyFor, equationType, flowReducer, hasExtras, hourlyLoads, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, withExtras, type FlowState, type Stage } from "@/lib/customer-flow/flow";
 import { brandOf, BRAND_LABEL, groupBySize, type InvPick } from "@/lib/customer-flow/sizing";
-import { F, acPanelWarning } from "@/lib/customer-flow/formulas";
+import { F, acPanelWarning, applyFormulas } from "@/lib/customer-flow/formulas";
 import { LV_BAT_LABELS } from "@/lib/customer-flow/lv-battery";
 import { MOUNT_PREFIX } from "@/lib/customer-flow/extra-bundles";
 import { STORAGE_LABELS } from "@/lib/customer-flow/storage";
 import { operatingHoursCount } from "@/lib/customer-flow/load-hours";
+import { configureRemoteOptions, parseRemoteFlow, remoteStep, remoteTitle, resolveRemoteStage, type RemoteFlowConfig, type RemoteStage } from "@/lib/customer-flow/remote-flow";
 import { useBackLayer } from "@/lib/customer-flow/use-back-layer";
 import { HoursPicker } from "./HoursPicker";
 import { UserReports } from "./UserReports";
@@ -26,13 +27,19 @@ const DIGITS = (v: string) => v.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0
 const money = (v: number) => "$" + v.toLocaleString("en-US", { maximumFractionDigits: 2 });
 export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: () => void }) {
   const { data: catalog } = useSuspenseQuery(catalogQuery()), items = catalog.items, price = catalog.kwh_price;
+  applyFormulas(catalog.formulas);
+  const remoteFlow = parseRemoteFlow(catalog.flow);
   const [flow, dispatch] = useReducer(flowReducer, { current: initialFlow(path), past: [] });
   const s = flow.current, stage = s.stage;
   const [error, setError] = useState(""), [preview, setPreview] = useState(false), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
   const [customer, setCustomer] = useState({ name: "", phone: "", gov: "", city: "", pay: "" });
-  const send = useServerFn(sendQuoteRequest);
+  const send = useServerFn(sendCustomerQuoteRequest);
   const edit = (patch: Partial<FlowState>) => { setError(""); dispatch({ type: "edit", patch }); };
-  const go = (next: Stage, patch: Partial<FlowState> = {}) => { setError(""); dispatch({ type: "next", stage: next, patch }); };
+  const go = (next: Stage, patch: Partial<FlowState> = {}) => {
+    const target = resolveRemoteStage(remoteFlow, stage, next);
+    if (!target) { setError("إعدادات المسار المنشورة غير مكتملة؛ تواصل مع فريق أكتس"); return; }
+    setError(""); dispatch({ type: "next", stage: target, patch });
+  };
   const back = () => { setError(""); setDone(false); if (flow.past.length) dispatch({ type: "back" }); else onExit(); };
   useBackLayer(true, back);
   const safely = (fn: () => void) => { try { fn(); } catch (err) { setError(errMsg(err)); } };
@@ -64,16 +71,16 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
   return <div className="customer-wizard space-y-5">
     <div className="flex items-center justify-between gap-2">
       <Button variant="ghost" size="sm" onClick={back}><ArrowRight />رجوع</Button>
-      <span className="text-xs font-semibold text-muted-foreground">{path === "res" ? "السكني" : "التجاري"} · {TITLE[stage]}</span>
+      <span className="text-xs font-semibold text-muted-foreground">{path === "res" ? "السكني" : "التجاري"} · {remoteTitle(remoteFlow, stage, TITLE[stage])}</span>
     </div>
     {!catalog.ok ? <div role="alert" className="space-y-3 text-sm text-destructive"><p>{catalog.error}</p><Button variant="glass" onClick={() => window.location.reload()}>إعادة المحاولة</Button></div> : <div className="customer-flow-body space-y-5" key={stage}>
       {stage === "method" && <>
-        <StepTitle title="ما متوسط استهلاكك للطاقة؟" />
-        {([{ key: "bill", title: "فاتورة شهرية (ريال)", icon: Receipt }, { key: "kwh", title: "استهلاك (كيلووات)", icon: Gauge }, { key: "diesel", title: "استهلاك الديزل (لتر)", icon: Fuel }] as const).map((m) => <ChoiceCard key={m.key} title={m.title} selected={s.method === m.key} icon={<m.icon />} onClick={() => go("value", { method: m.key, amount: "", unit: "month", useHours: false })} />)}
+        <FlowStepTitle config={remoteFlow} stage="method" title="ما متوسط استهلاكك للطاقة؟" />
+        {configureRemoteOptions(remoteFlow, "method", [{ id: "bill", key: "bill", title: "فاتورة شهرية (ريال)", icon: Receipt }, { id: "kwh", key: "kwh", title: "استهلاك (كيلووات)", icon: Gauge }, { id: "diesel", key: "diesel", title: "استهلاك الديزل (لتر)", icon: Fuel }] as const).map((m) => <ChoiceCard key={m.key} title={m.title} selected={s.method === m.key} icon={<m.icon />} onClick={() => go("value", { method: m.key, amount: "", unit: "month", useHours: false })} />)}
       </>}
       {stage === "value" && <>
         {path === "com" && s.method === "kwh" && <div className="grid grid-cols-3 gap-2">{([['month', 'شهري'], ['day', 'يومي'], ['hour', 'بالساعة']] as const).map(([unit, label]) => <Button key={unit} variant={s.unit === unit ? "hero" : "glass"} aria-pressed={s.unit === unit} onClick={() => edit({ unit, useHours: unit === "hour", lines: [], inverter: null })}>{label}</Button>)}</div>}
-        <Field label={valueLabel}><Input autoFocus aria-label={valueLabel} placeholder="0" inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="h-16 text-center text-2xl" /></Field>
+        <Field label={remoteTitle(remoteFlow, "value", valueLabel)}><Input autoFocus aria-label={remoteTitle(remoteFlow, "value", valueLabel)} placeholder="0" inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="h-16 text-center text-2xl" /></Field>
         {hoursInput(s) && <HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} dailyPreview={Number(s.amount) * operatingHoursCount(s.periods)} />}
         <p className="text-center text-xs text-muted-foreground">سعر الكيلووات: <b>{price} ريال</b></p>
         <Button variant="hero" size="lg" className="w-full" disabled={!valueReady} onClick={() => safely(() => {
@@ -82,64 +89,68 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
         })}>متابعة</Button>
       </>}
       {stage === "voltage" && <>
-        <StepTitle title="ما نوع نظام التشغيل والبطاريات المطلوب لمنظومتك؟" />
+        <FlowStepTitle config={remoteFlow} stage="voltage" title="ما نوع نظام التشغيل والبطاريات المطلوب لمنظومتك؟" />
         <p className="text-sm text-muted-foreground">الاحتياج اليومي: {need.toFixed(1)} كيلووات ساعة</p>
-        <ChoiceCard title="نظام جهد عالي (High Voltage - HV)" selected={s.voltage === "hv"} icon={<Zap />} onClick={() => go("inv-mode", { voltage: "hv", inverter: null, brand: "" })} />
-        <ChoiceCard title="نظام جهد منخفض (Low Voltage - 48V)" selected={s.voltage === "lv"} icon={<BatteryCharging />} onClick={() => go("inv-mode", { voltage: "lv", inverter: null, brand: "" })} />
+        {configureRemoteOptions(remoteFlow, "voltage", [
+          { id: "hv", key: "hv", title: "نظام جهد عالي (High Voltage - HV)", icon: Zap },
+          { id: "lv", key: "lv", title: "نظام جهد منخفض (Low Voltage - 48V)", icon: BatteryCharging },
+        ] as const).map((option) => <ChoiceCard key={option.key} title={option.title} selected={s.voltage === option.key} icon={<option.icon />} onClick={() => go("inv-mode", { voltage: option.key, inverter: null, brand: "" })} />)}
       </>}
       {stage === "inv-mode" && <>
-        <StepTitle title="كيف تحب نحدد الإنفرتر؟" />
-        <ChoiceCard title="أقصى حمل تشغيلي (تكتب الكيلووات)" icon={<Zap />} selected={s.invMode === "load"} onClick={() => go("load", { invMode: "load", load: "", brand: "" })} />
-        <ChoiceCard title="اختيار الإنفرتر بنفسك" icon={<Wrench />} selected={s.invMode === "pick"} onClick={() => safely(() => chooseOptions({ ...s, invMode: "pick", load: "" }))} />
+        <FlowStepTitle config={remoteFlow} stage="inv-mode" title="كيف تحب نحدد الإنفرتر؟" />
+        {configureRemoteOptions(remoteFlow, "inv-mode", [
+          { id: "load", key: "load", title: "أقصى حمل تشغيلي (تكتب الكيلووات)", icon: Zap },
+          { id: "pick", key: "pick", title: "اختيار الإنفرتر بنفسك", icon: Wrench },
+        ] as const).map((option) => <ChoiceCard key={option.key} title={option.title} icon={<option.icon />} selected={s.invMode === option.key} onClick={() => option.key === "load" ? go("load", { invMode: "load", load: "", brand: "" }) : safely(() => chooseOptions({ ...s, invMode: "pick", load: "" }))} />)}
       </>}
       {stage === "load" && <>
-        <Field label="أدخل حمل الذروة (kW) لتحديد قدرة الإنفرتر المناسب:"><Input inputMode="decimal" dir="ltr" value={s.load} placeholder="كيلووات (مثال 10)" onChange={(e) => edit({ load: DIGITS(e.target.value) })} /></Field>
+        <Field label={remoteTitle(remoteFlow, "load", "أدخل حمل الذروة (kW) لتحديد قدرة الإنفرتر المناسب:")}><Input inputMode="decimal" dir="ltr" value={s.load} placeholder="كيلووات (مثال 10)" onChange={(e) => edit({ load: DIGITS(e.target.value) })} /></Field>
         <Button variant="hero" size="lg" className="w-full" disabled={!(Number(s.load) > 0)} onClick={() => safely(() => chooseOptions(s))}>اختر الأنسب</Button>
       </>}
       {stage === "brand" && <>
-        <StepTitle title="اختر ماركة الإنفرتر:" />
-        {brands.map((brand) => <ChoiceCard key={brand} title={BRAND_LABEL[brand] ?? brand} selected={s.brand === brand} icon={<Zap />} onClick={() => go("inverter", { brand })} />)}
+        <FlowStepTitle config={remoteFlow} stage="brand" title="اختر ماركة الإنفرتر:" />
+        {configureRemoteOptions(remoteFlow, "brand", brands.map((brand) => ({ id: brand, brand, title: BRAND_LABEL[brand] ?? brand }))).map((option) => <ChoiceCard key={option.brand} title={option.title} selected={s.brand === option.brand} icon={<Zap />} onClick={() => go("inverter", { brand: option.brand })} />)}
       </>}
       {stage === "inverter" && <>
-        <StepTitle title={s.invMode === "load" ? `الإنفرترات التي تغطي حمل ${s.load} kW — اختر القدرة والعدد:` : "اختر الإنفرتر:"} />
+        <FlowStepTitle config={remoteFlow} stage="inverter" title={s.invMode === "load" ? `الإنفرترات التي تغطي حمل ${s.load} kW — اختر القدرة والعدد:` : "اختر الإنفرتر:"} />
         {groupBySize(options.filter((o) => !s.brand || brandOf(o.key) === s.brand)).map((group) => {
           const pick = group.brands[0]; if (!pick) return null;
           return <ChoiceCard key={`${group.kw}-${group.three}-${group.hv}`} title={`${pick.units > 1 ? `${pick.units} × ` : ""}${pick.kw}kw إنفرتر ${pick.hv ? "هاي فولتج" : pick.three ? "ثري فاز" : "سنجل فاز"}`} desc={`${money(pick.price)} للوحدة — الإجمالي ${money(pick.cost)}`} selected={s.inverter?.key === pick.key} icon={<Zap />} onClick={() => pickInverter(pick)} />;
         })}
       </>}
       {stage === "night" && <>
-        <StepTitle title="اختر نسبة الاستهلاك" />
-        {nightOptions(s.inverter ? equationType(s, price) : path).map((night) => <ChoiceCard key={night} selected={s.night === night && !s.useHours} title={`نهار ${100 - night}٪ / ليل ${night}٪`} icon={night === 50 ? <SunMoon /> : night === 70 ? <Moon /> : <Sun />} onClick={() => safely(() => finishBuild({ ...s, night, useHours: false }))} />)}
+        <FlowStepTitle config={remoteFlow} stage="night" title="اختر نسبة الاستهلاك" />
+        {configureRemoteOptions(remoteFlow, "night", nightOptions(s.inverter ? equationType(s, price) : path).map((night) => ({ id: String(night), night, title: `نهار ${100 - night}٪ / ليل ${night}٪` }))).map((option) => <ChoiceCard key={option.night} selected={s.night === option.night && !s.useHours} title={option.title} icon={option.night === 50 ? <SunMoon /> : option.night === 70 ? <Moon /> : <Sun />} onClick={() => safely(() => finishBuild({ ...s, night: option.night, useHours: false }))} />)}
         {(s.inverter ? equationType(s, price) === "com" : path === "com") && <>
           <Button variant={s.useHours ? "hero" : "glass"} size="lg" className="w-full" onClick={() => edit({ useHours: true })}>حسب ساعات التشغيل</Button>
           {s.useHours && <><HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} /><Button variant="hero" size="lg" className="w-full" disabled={operatingHoursCount(s.periods) === 0} onClick={() => safely(() => finishBuild(s))}>متابعة بالساعات المحددة</Button></>}
         </>}
       </>}
       {stage === "storage" && <>
-        <StepTitle title={storage.length ? "اختر نظام تخزين الطاقة:" : "اختر نوع البطارية:"} />
-        {battery?.opts.map((option) => <ChoiceCard key={option} title={LV_BAT_LABELS[option]} selected={battery.current === option} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, option, items, price)))} />)}
-        {storage.map((group) => <div key={group.g} className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{group.label}</p>{group.opts.map((option) => <ChoiceCard key={option} title={STORAGE_LABELS[option]} selected={false} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, option, items, price)))} />)}</div>)}
+        <FlowStepTitle config={remoteFlow} stage="storage" title={storage.length ? "اختر نظام تخزين الطاقة:" : "اختر نوع البطارية:"} />
+        {configureRemoteOptions(remoteFlow, "storage", (battery?.opts ?? []).map((option) => ({ id: option, option, title: LV_BAT_LABELS[option] }))).map((item) => <ChoiceCard key={item.option} title={item.title} selected={battery?.current === item.option} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, item.option, items, price)))} />)}
+        {storage.map((group) => <div key={group.g} className="space-y-2"><p className="text-sm font-semibold text-muted-foreground">{group.label}</p>{configureRemoteOptions(remoteFlow, "storage", group.opts.map((option) => ({ id: option, option, title: STORAGE_LABELS[option] }))).map((item) => <ChoiceCard key={item.option} title={item.title} selected={false} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, item.option, items, price)))} />)}</div>)}
       </>}
       {stage === "extras" && <>
-        <StepTitle title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
-        {([['gnd', 'grounding', 'بند التأريض'], ['lp', 'lightning', 'بند مانعات الصواعق']] as const).filter(([, category]) => items.some((i) => i.category === category)).map(([key, , label]) => <ChoiceCard key={key} title={label} selected={s.extras[key]} icon={<Check />} onClick={() => edit({ extras: { ...s.extras, [key]: !s.extras[key] } })} />)}
-        {items.filter((i) => i.key.startsWith(MOUNT_PREFIX)).map((item) => <ChoiceCard key={item.key} title={item.name} desc={`${money(Number(item.price))} للوح الواحد`} selected={s.extras.mount === item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === item.key ? null : item.key } })} />)}
+        <FlowStepTitle config={remoteFlow} stage="extras" title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
+        {configureRemoteOptions(remoteFlow, "extras", ([{ id: "gnd", key: "gnd", category: "grounding", title: "بند التأريض" }, { id: "lp", key: "lp", category: "lightning", title: "بند مانعات الصواعق" }] as const)).filter((option) => items.some((i) => i.category === option.category)).map((option) => <ChoiceCard key={option.key} title={option.title} selected={s.extras[option.key]} icon={<Check />} onClick={() => edit({ extras: { ...s.extras, [option.key]: !s.extras[option.key] } })} />)}
+        {configureRemoteOptions(remoteFlow, "extras", items.filter((i) => i.key.startsWith(MOUNT_PREFIX)).map((item) => ({ id: item.key, item, title: item.name, desc: `${money(Number(item.price))} للوح الواحد` }))).map((option) => <ChoiceCard key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}
         <Button variant="hero" size="lg" className="w-full" onClick={() => go("result")}>متابعة</Button>
       </>}
       {stage === "result" && <>
-        <div className="text-center"><StepTitle title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
+        <div className="text-center"><FlowStepTitle config={remoteFlow} stage="result" title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
         <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
         <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={hourlyLoads(s, price)} city={customer.gov} customer={customer.name} />
         <Button variant="glass" size="lg" className="w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
         <Button variant="ghost" size="lg" className="w-full" onClick={onExit}>الرجوع للبداية</Button>
       </>}
       {stage === "purchase" && <>
-        <StepTitle title="بيانات الشراء وموقع التسليم" />
+        <FlowStepTitle config={remoteFlow} stage="purchase" title="بيانات الشراء وموقع التسليم" />
         <Field label="الاسم *"><Input value={customer.name} onChange={(e) => setCustomer({ ...customer, name: e.target.value })} maxLength={120} /></Field>
         <Field label="رقم الهاتف / واتساب *"><Input dir="ltr" inputMode="tel" value={customer.phone} onChange={(e) => setCustomer({ ...customer, phone: e.target.value.replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[^\d+\s-]/g, "") })} maxLength={20} /></Field>
         <Field label="المحافظة"><SelectBox value={customer.gov} onChange={(gov) => setCustomer({ ...customer, gov })} options={GOVERNORATES} placeholder="اختر" /></Field>
         <Field label="المدينة"><Input value={customer.city} onChange={(e) => setCustomer({ ...customer, city: e.target.value })} maxLength={40} /></Field>
-        <Field group label="طريقة الدفع">{([{ key: 'cod', title: 'الدفع عند الاستلام', icon: Receipt }, { key: 'net', title: 'التحويل عبر شبكة محلية', icon: Network }, { key: 'wallet', title: 'التحويل عبر المحافظ الإلكترونية', icon: Zap }] as const).map((pay) => <ChoiceCard key={pay.key} title={pay.title} selected={customer.pay === pay.key} icon={<pay.icon />} onClick={() => setCustomer({ ...customer, pay: pay.key })} />)}</Field>
+        <Field group label="طريقة الدفع">{configureRemoteOptions(remoteFlow, "purchase", [{ id: "cod", key: "cod", title: "الدفع عند الاستلام", icon: Receipt }, { id: "net", key: "net", title: "التحويل عبر شبكة محلية", icon: Network }, { id: "wallet", key: "wallet", title: "التحويل عبر المحافظ الإلكترونية", icon: Zap }] as const).map((pay) => <ChoiceCard key={pay.key} title={pay.title} selected={customer.pay === pay.key} icon={<pay.icon />} onClick={() => setCustomer({ ...customer, pay: pay.key })} />)}</Field>
         {customer.pay && customer.pay !== "cod" && <p className="text-sm leading-relaxed text-muted-foreground">أكتس لاستيراد أنظمة الطاقة · <bdi>773903901</bdi><br />حوّل المبلغ ثم أرسل إشعار التحويل عبر واتساب لتأكيد الطلب.</p>}
         <Button variant="hero" size="lg" className="w-full" disabled={busy || !customer.pay || !customer.name.trim() || !customer.gov || customer.phone.replace(/\D/g, "").length < 9} onClick={async () => {
           setBusy(true); setError("");
@@ -152,4 +163,8 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
     <QuotePreview open={preview} onOpenChange={setPreview} title={s.title} lines={resultLines} />
   </div>;
+}
+
+function FlowStepTitle({ config, stage, title }: { config: RemoteFlowConfig | null; stage: RemoteStage; title: string }) {
+  return <StepTitle title={remoteTitle(config, stage, title)} desc={remoteStep(config, stage)?.description} />;
 }

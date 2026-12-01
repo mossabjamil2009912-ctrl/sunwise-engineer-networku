@@ -42,6 +42,7 @@ export function ServiceRequestSheet({ open, onOpenChange, target }: { open: bool
               <Field label="الاسم"><Input value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={120} /></Field>
               <Field label="الهاتف / واتساب *"><Input dir="ltr" inputMode="tel" className="text-left" value={f.phone} onChange={(e) => setF({ ...f, phone: e.target.value.replace(/[^\d+\s-]/g, "") })} maxLength={20} /></Field>
               <Field label="المحافظة"><SelectBox value={f.gov} onChange={(g) => setF({ ...f, gov: g })} options={GOVERNORATES} placeholder="اختر" /></Field>
+              <Field label="المدينة"><Input value={f.city} onChange={(e) => setF({ ...f, city: e.target.value })} maxLength={80} /></Field>
             </div>
             <Field label="موقع المشروع"><Input value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="الحي، الشارع، أو رابط الموقع" maxLength={300} /></Field>
             {err && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive">{err}</p>}
@@ -49,7 +50,7 @@ export function ServiceRequestSheet({ open, onOpenChange, target }: { open: bool
               setBusy(true); setErr("");
               try {
                 await send({ data: {
-                  engineer_id: target.id, name: f.name, phone: f.phone, service: f.service, governorate: f.gov,
+                  engineer_id: target.id, name: f.name, phone: f.phone, service: f.service, governorate: f.gov, city: f.city,
                   location: f.location, description: `طلب خدمة: ${f.service}${target.name ? ` — مع ${target.name}` : ""}`, attachments: [],
                 } });
                 setDone(true);

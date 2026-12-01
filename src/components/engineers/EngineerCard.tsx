@@ -1,13 +1,10 @@
 import { Link } from "@tanstack/react-router";
 import { BadgeCheck, MapPin, Star } from "lucide-react";
 import { EngineerAvatar } from "@/components/engineers/EngineerAvatar";
-import { useLocalReviews } from "@/hooks/use-local-reviews";
 import type { Engineer } from "@/lib/acts.functions";
 
 export function EngineerCard({ e }: { e: Engineer }) {
-  const { list } = useLocalReviews(e.id);
-  const count = e.count + list.length;
-  const avg = count ? (e.avg * e.count + list.reduce((a, r) => a + r.rating, 0)) / count : 0;
+  const avg = e.avg;
   return (
     <Link
       to="/engineers/$id"

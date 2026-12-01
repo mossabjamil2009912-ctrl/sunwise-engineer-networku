@@ -16,3 +16,11 @@
 - [x] Match daylight colors and buttons to reference user presentation
 - [x] Unify large report windows and accessible zoom/pan/page controls
 - [x] Verify mobile/desktop reports, downloads, navigation, and unchanged calculations
+
+## Live main-project synchronization
+- [ ] Read approved engineers, profiles, reviews, catalog, and prices only from the main-project bridge
+- [ ] Refresh engineer and customer-flow data whenever their pages open
+- [ ] Send customer service, quote, and report requests through the main-project bridge
+- [ ] Apply remotely published formulas and customer-flow configuration safely
+- [ ] Publish `formulas` and `flow` from the main project's public bridge (blocked: requires changes in that project)
+- [ ] Verify live reads and mocked submissions without creating real requests

@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Search, SlidersHorizontal, WifiOff } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/acts/PageHeader";
 import { Chip, SelectBox } from "@/components/acts/kit";
 import { EngineerCard } from "@/components/engineers/EngineerCard";
@@ -25,7 +26,7 @@ export const Route = createFileRoute("/engineers/")({
 });
 
 function EngineersPage() {
-  const { data } = useSuspenseQuery(engineersQuery());
+  const { data, refetch, isRefetching } = useSuspenseQuery(engineersQuery());
   const list = data.items;
   const [q, setQ] = useState("");
   const [sp, setSp] = useState("");
@@ -71,7 +72,10 @@ function EngineersPage() {
         )}
 
         {data.offline && (
-          <p className="flex items-center gap-2 rounded-2xl bg-secondary p-3 text-xs text-muted-foreground"><WifiOff className="size-4" />تعذّر تحديث القائمة من الخادم الآن.</p>
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 text-xs text-muted-foreground">
+            <p className="flex items-center gap-2"><WifiOff className="size-4" />تعذّر تحديث القائمة من المشروع الرئيسي الآن.</p>
+            <Button variant="outline" size="sm" disabled={isRefetching} onClick={() => void refetch()}>{isRefetching ? "جارٍ التحديث..." : "إعادة المحاولة"}</Button>
+          </div>
         )}
 
         <div className="flex items-center justify-between text-xs text-muted-foreground">
