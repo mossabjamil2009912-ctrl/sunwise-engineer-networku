@@ -147,7 +147,6 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
         <Button variant="hero" size="lg" className="choice-confirm-action w-full" onClick={() => go("result")}>متابعة</Button>
       </>}
       {stage === "result" && <>
-        <div className="text-center"><FlowStepTitle config={remoteFlow} stage="result" title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
         <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
         <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={hourlyLoads(s, price)} city={customer.gov} customer={customer.name} />
         <Button variant="glass" size="lg" className="result-purchase-action w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
