@@ -303,6 +303,19 @@ html.light { color-scheme: light; }
 .customer-print-frame { position:fixed; width:0; height:0; border:0; inset:0; }
 .customer-report-canvas { width:100%; height:auto; display:block; margin-bottom:8px; background:var(--card); }
 .customer-wizard select { min-width:0; }
+.compact-choice-page .choice-step-title h2 { font-size:18px; line-height:1.5; }
+.compact-choice-page .choice-wizard-panel { padding:0; border:0; border-radius:0; background:none; background-image:none; box-shadow:none; }
+.compact-choice-page .choice-wizard-panel > * + *, .compact-choice-page .customer-flow-body > * + * { margin-top:12px; }
+.compact-choice-page .choice-wizard-nav { padding:8px 0 max(8px, env(safe-area-inset-bottom)); border:0; border-top:1px solid var(--border); border-radius:0; }
+.compact-choice-page .choice-wizard-nav > button { min-height:44px; padding:8px 16px; font-size:14px; }
+.compact-choice-page .choice-confirm-action { position:sticky; bottom:8px; z-index:20; min-height:44px; padding:10px 16px; font-size:14px; }
+.compact-choice-page .customer-flow-body > button:not([aria-pressed]) { font-size:14px; min-height:44px; padding-block:10px; }
+@media (min-width:768px) {
+ .compact-choice-page .choice-step-title h2 { font-size:20px; }
+ .compact-choice-page .customer-flow-body[data-stage="method"], .compact-choice-page .customer-flow-body[data-stage="brand"], .compact-choice-page .customer-flow-body[data-stage="night"] { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+ .compact-choice-page .customer-flow-body[data-stage="method"] > *, .compact-choice-page .customer-flow-body[data-stage="brand"] > *, .compact-choice-page .customer-flow-body[data-stage="night"] > * { margin-top:0; }
+ .compact-choice-page .customer-flow-body > .choice-step-title { grid-column:1 / -1; }
+}
 @media (prefers-reduced-motion: reduce) { .customer-flow-body { animation:none; } }
 
 .report-window { display:flex; flex-direction:column; gap:0; width:calc(100vw - 32px); max-width:1280px; height:94dvh; max-height:1400px; padding:0; overflow:hidden; background:var(--card); }

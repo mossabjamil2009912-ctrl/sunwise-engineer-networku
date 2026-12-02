@@ -46,8 +46,8 @@ export function StepBar({ step, total, labels }: { step: number; total: number; 
   );
 }
 
-export function ChoiceCard({ selected, onClick, icon, title, desc, badge, className }: {
-  selected: boolean; onClick: () => void; icon?: ReactNode; title: string; desc?: string; badge?: string; className?: string;
+export function ChoiceCard({ selected, onClick, icon, title, desc, badge, className, compact = false }: {
+  selected: boolean; onClick: () => void; icon?: ReactNode; title: string; desc?: string; badge?: string; className?: string; compact?: boolean;
 }) {
   return (
     <Button variant="glass"
@@ -55,19 +55,20 @@ export function ChoiceCard({ selected, onClick, icon, title, desc, badge, classN
       onClick={onClick}
       aria-pressed={selected}
       className={cn(
-        "relative flex h-auto min-h-14 w-full items-center justify-start gap-3 rounded-md border p-4 text-right transition-colors",
+        "relative flex h-auto w-full items-center justify-start rounded-md border text-right transition-colors",
+        compact ? "min-h-11 gap-2.5 px-3 py-2.5 shadow-none" : "min-h-14 gap-3 p-4",
         selected ? "border-primary bg-primary/5 text-foreground" : "border-border bg-card hover:border-primary/40",
         className,
       )}
     >
       {icon && (
-        <span className={cn("relative flex size-10 shrink-0 items-center justify-center rounded-md transition-colors", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+        <span className={cn("relative flex shrink-0 items-center justify-center rounded-md transition-colors", compact ? "size-8" : "size-10", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
           <span className="relative">{icon}</span>
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-semibold">{title}</span>
-        {desc && <span className="mt-0.5 block text-sm leading-relaxed text-muted-foreground">{desc}</span>}
+        <span className={cn("block break-words font-semibold leading-snug", compact ? "text-sm" : "text-base")}>{title}</span>
+        {desc && <span className={cn("mt-0.5 block break-words text-muted-foreground", compact ? "text-xs leading-normal" : "text-sm leading-relaxed")}>{desc}</span>}
       </span>
       {badge && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">{badge}</span>}
       <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border", selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong")}>
@@ -121,7 +122,7 @@ export function SelectBox({ value, onChange, options, placeholder }: { value: st
 
 export function StepTitle({ title, desc }: { title: string; desc?: string }) {
   return (
-    <div className="space-y-1">
+    <div className="choice-step-title space-y-1">
       <h2 className="text-xl font-bold">{title}</h2>
       {desc && <p className="text-sm leading-relaxed text-muted-foreground">{desc}</p>}
     </div>
@@ -132,7 +133,7 @@ export function WizardNav({ onBack, onNext, nextLabel = "التالي", disabled
   onBack?: () => void; onNext: () => void; nextLabel?: string; disabled?: boolean; busy?: boolean; hideBack?: boolean;
 }) {
   return (
-    <div className="bg-card sticky bottom-0 z-30 mt-4 flex items-center gap-2 rounded-md border border-border-strong p-2">
+    <div className="choice-wizard-nav bg-card sticky bottom-0 z-30 mt-4 flex items-center gap-2 rounded-md border border-border-strong p-2">
       {!hideBack && onBack && (
         <Button variant="subtle" size="lg" onClick={onBack} type="button">رجوع</Button>
       )}
@@ -159,7 +160,7 @@ export function SuccessCard({ title, desc, onBack, backLabel = "رجوع" }: { t
 }
 
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <div className={cn("surface rounded-3xl p-5", className)}>{children}</div>;
+  return <div className={cn("choice-wizard-panel surface rounded-3xl p-5", className)}>{children}</div>;
 }
 
 export const errMsg = (e: unknown) => (e instanceof Error ? e.message : "حدث خطأ، حاول مجدداً");

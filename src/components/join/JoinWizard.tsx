@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
-import { Chip, Field, Panel, SelectBox, StepTitle, SuccessCard, WizardNav, errMsg } from "@/components/acts/kit";
+import { Chip, ChoiceCard, Field, Panel, SelectBox, StepTitle, SuccessCard, WizardNav, errMsg } from "@/components/acts/kit";
 import { useUploader } from "@/components/acts/useUploader";
 import { registerEngineer } from "@/lib/acts.functions";
 import { CATEGORIES, GOVERNORATES, QUALIFICATIONS, SPECIALTIES, servicesFor, skillsFor, categoryNote, crmKind, serviceLabel, type Category } from "@/lib/acts-data";
@@ -84,7 +84,7 @@ export function JoinWizard() {
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="space-y-2">
         <div className="flex items-center justify-between text-xs">
           <span className="font-semibold text-foreground">الخطوة {step + 1} من {LABELS.length} · <span className="text-muted-foreground">{LABELS[step]}</span></span>
@@ -94,19 +94,16 @@ export function JoinWizard() {
           <div className="h-full rounded-full bg-gradient-to-l from-primary via-muted-foreground to-border-strong transition-all duration-500" style={{ width: `${((step + 1) / LABELS.length) * 100}%` }} />
         </div>
       </div>
-      <Panel className="animate-rise space-y-5" key={step}>
+      <Panel className="animate-rise space-y-3" key={step}>
         {step === 0 && (
           <>
             <div className="grid grid-cols-3 gap-2">
               {CATEGORIES.map((c) => (
-                <button key={c.k} type="button" onClick={() => set("category", c.k)} aria-pressed={f.category === c.k}
-                  className={cn("relative flex flex-col items-center gap-2 overflow-hidden rounded-2xl border bg-gradient-to-b from-secondary/80 to-card p-3 text-center backdrop-blur transition-all active:scale-95",
-                    f.category === c.k ? "border-primary/80 shadow-glow ring-1 ring-primary/50" : "border-border text-muted-foreground")}>
-                  {f.category === c.k && <span className="absolute inset-x-0 top-0 h-0.5 bg-gradient-red" />}
-                  <span className={cn("absolute right-1.5 top-1.5 flex size-4 items-center justify-center rounded-full border", f.category === c.k ? "border-primary bg-primary text-primary-foreground" : "border-border-strong")}>{f.category === c.k && <Check className="size-3" />}</span>
-                  <span className={cn("flex size-10 items-center justify-center rounded-xl", f.category === c.k ? "bg-gradient-red text-primary-foreground" : "bg-secondary")}>{ICONS[c.k]}</span>
-                  <span className="text-[11px] font-bold leading-tight">{c.l}</span>
-                </button>
+                <Button variant="outline" key={c.k} type="button" onClick={() => set("category", c.k)} aria-pressed={f.category === c.k}
+                  className={cn("flex min-h-14 flex-col gap-1 rounded-md px-2 py-2 text-center text-xs shadow-none",
+                    f.category === c.k ? "border-primary bg-accent text-foreground" : "border-border bg-card text-muted-foreground")}>
+                  {ICONS[c.k]}<span className="break-words leading-snug">{c.l}</span>
+                </Button>
               ))}
             </div>
             <div className="flex items-center gap-4">
@@ -146,12 +143,9 @@ export function JoinWizard() {
         {step === 2 && (
           <>
             <StepTitle title="تخصصك الهندسي" />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid gap-2 md:grid-cols-2">
               {SPECIALTIES.map((s) => (
-                <button key={s} type="button" onClick={() => setSpecialty(s)} aria-pressed={f.specialty === s}
-                  className={cn("surface relative overflow-hidden rounded-2xl p-4 text-sm font-semibold transition-all active:scale-95", f.specialty === s ? "border-primary/70 bg-accent/40 shadow-glow ring-1 ring-primary/50" : "text-muted-foreground")}>
-                  {s.replace("هندسة ", "")}
-                </button>
+                <ChoiceCard compact key={s} onClick={() => setSpecialty(s)} selected={f.specialty === s} title={s.replace("هندسة ", "")} />
               ))}
             </div>
             <WizardNav onBack={() => go(1)} onNext={() => go(3)} disabled={!valid[2]} />
@@ -161,12 +155,9 @@ export function JoinWizard() {
         {step === 3 && (
           <>
             <StepTitle title="الخدمات التي تقدمها" desc="اختر خدمة واحدة على الأقل." />
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid gap-2 md:grid-cols-2">
               {[...servicesFor(f.specialty), ...f.services.filter((v) => !servicesFor(f.specialty).some((x) => x.v === v)).map((v) => ({ v, l: v }))].map((s) => (
-                <button key={s.v} type="button" onClick={() => setServices(toggle(f.services, s.v))} aria-pressed={f.services.includes(s.v)}
-                  className={cn("surface rounded-2xl p-4 text-sm font-semibold transition-all active:scale-95", f.services.includes(s.v) ? "border-primary/70 bg-accent/40 ring-1 ring-primary/40" : "text-muted-foreground")}>
-                  {s.l}
-                </button>
+                <ChoiceCard compact key={s.v} onClick={() => setServices(toggle(f.services, s.v))} selected={f.services.includes(s.v)} title={s.l} />
               ))}
             </div>
             <AddCustom value={extra.service} onChange={(v) => setExtra({ ...extra, service: v })} onAdd={() => { const v = extra.service.trim(); if (v && !f.services.includes(v)) setServices([...f.services, v]); setExtra({ ...extra, service: "" }); }} placeholder="خدمة أخرى" />

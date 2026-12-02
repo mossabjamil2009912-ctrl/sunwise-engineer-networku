@@ -28,3 +28,7 @@
 ## API-only quote items
 - [x] Remove legacy accessory requirements and preset item fallback data from customer quotes
 - [x] Verify API-only quote output and live commercial inverter-to-result journey (47 tests passed; live mobile quote matched API items without MC4)
+
+## Compact choice screens
+- [x] Scope compact choice rows, titles, fields, and navigation to customer and engineer forms
+- [x] Verify mobile/desktop choices, backtracking, live quote, and unchanged large study windows (47 tests passed; live residential/commercial quotes and SLD zoom verified)

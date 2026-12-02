@@ -19,8 +19,8 @@ export const Route = createFileRoute("/join")({
 function JoinPage() {
   return (
     <>
-      <PageHeader compact title="انضم إلى أكتس" subtitle="للطلاب والخريجين والمهندسين ذوي الخبرة — أنشئ ملفك الهندسي وابدأ باستقبال طلبات العملاء." />
-      <main className="mx-auto max-w-xl px-5">
+      <PageHeader compact dense title="انضم إلى أكتس" subtitle="للطلاب والخريجين والمهندسين ذوي الخبرة — أنشئ ملفك الهندسي وابدأ باستقبال طلبات العملاء." />
+      <main className="compact-choice-page mx-auto max-w-3xl px-4 pb-6">
         <JoinWizard />
       </main>
     </>

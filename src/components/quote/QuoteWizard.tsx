@@ -99,7 +99,7 @@ export function QuoteWizard() {
   if (survey) {
     const ok = sv.name.trim() && sv.phone.replace(/\D/g, "").length >= 9 && sv.loc.trim();
     return (
-      <Panel className="animate-rise space-y-5">
+      <Panel className="animate-rise space-y-3">
         <StepTitle title="طلب قياس أحمال" />
         <p className="text-sm text-muted-foreground">سيزورك مهندس من أكتس لقياس أحمالك بدقة وتصميم المنظومة المناسبة.</p>
         <Field label="الاسم *"><Input value={sv.name} onChange={(e) => setSv({ ...sv, name: e.target.value })} placeholder="الاسم الكامل" maxLength={120} /></Field>
@@ -136,23 +136,23 @@ export function QuoteWizard() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <StepBar step={step} total={LABELS.length} labels={LABELS} />
-      <Panel className="animate-rise space-y-5" key={step}>
+      <Panel className="animate-rise space-y-3" key={step}>
         {step === 0 && (
           <>
             <StepTitle title="ما نوع النظام؟" />
-            <div className="space-y-2.5">
+            <div className="grid gap-2 md:grid-cols-2">
               {SYSTEMS.map((x, i) => {
                 const on = path === x.id;
                 return (
                   <Button variant="outline" key={x.id} type="button" aria-pressed={on} style={{ animationDelay: `${i * 70}ms` }}
                     onClick={() => { setPath(x.id); setMethod("bill"); setNight(null); setAmount(""); setLoad(""); setLoadQ(false); setStep(1); }}
-                    className={cn("animate-rise group relative flex h-auto min-h-20 w-full items-center justify-start gap-3 rounded-md bg-card p-3.5 text-right", on && "border-primary bg-primary/5")}>
-                    <span className="relative flex size-11 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground"><x.icon className="size-6" /></span>
+                    className={cn("animate-rise group relative flex h-auto min-h-14 w-full items-center justify-start gap-3 rounded-md bg-card px-3 py-2.5 text-right shadow-none", on && "border-primary bg-primary/5")}>
+                    <span className="relative flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-foreground"><x.icon className="size-4" /></span>
                     <span className="relative min-w-0 flex-1">
                       <span className="block text-[15px] font-bold">{x.title}</span>
-                      <span className="mt-1.5 flex flex-wrap gap-1">
+                      <span className="mt-0.5 flex flex-wrap gap-x-2 gap-y-0.5">
                         {x.tags.map((t) => <span key={t} className="text-sm font-normal text-muted-foreground">{t}</span>)}
                       </span>
                     </span>
@@ -168,9 +168,9 @@ export function QuoteWizard() {
             <StepTitle title={heavy && loadQ ? (path === "agr" ? "ما هي قدرة المضخة أو الغطاس؟" : "ما هو إجمالي الحمل التشغيلي للمعدات؟") : "تقدير الاستهلاك شهرياً؟"} />
             {heavy && loadQ ? (<>
               <Field label={path === "agr" ? "قدرة المضخة / الغطاس" : "إجمالي الحمل التشغيلي للمعدات"} hint={path === "agr" ? "حصان" : "كيلوواط"}>
-                <div dir="ltr" className="flex h-16 items-center gap-2 rounded-2xl border border-silver/30 bg-gradient-to-b from-background/90 to-secondary/60 pl-2 pr-3 shadow-inner transition focus-within:border-blue focus-within:ring-4 focus-within:ring-blue/20">
+                <div dir="ltr" className="flex h-12 items-center gap-2 rounded-md border border-input bg-card pl-2 pr-3 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                   <span className="shrink-0 whitespace-nowrap rounded-full border border-silver/40 bg-secondary px-3 py-1.5 text-[11px] font-bold text-silver">{path === "agr" ? "حصان HP" : "kW"}</span>
-                  <input inputMode="decimal" dir="ltr" className="h-full min-w-0 flex-1 bg-transparent text-right font-display text-3xl font-extrabold text-foreground outline-none placeholder:text-muted-foreground" placeholder="0" value={load}
+                  <input inputMode="decimal" dir="ltr" className="h-full min-w-0 flex-1 bg-transparent text-right text-xl font-semibold text-foreground outline-none placeholder:text-muted-foreground" placeholder="0" value={load}
                     onChange={(e) => setLoad(e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d.]/g, ""))} />
                 </div>
               </Field>
@@ -181,12 +181,12 @@ export function QuoteWizard() {
               </div>
               <WizardNav onBack={() => setLoadQ(false)} onNext={() => setStep(2)} disabled={!(lv > 0)} />
             </>) : (<>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
               {([["load", path === "agr" ? "قدرة المضخة" : "الحمل التشغيلي", Zap], ["bill", "المبلغ", Receipt], ["kwh", "الاستهلاك بالكيلوواط", Gauge], ["diesel", "استهلاك الديزل", Fuel], ["preset", "المنظومات الجاهزة", LayoutGrid], ["survey", "طلب قياس أحمال", Ruler]] as const).filter(([k]) => k !== "preset" && k !== "load").map(([k, l, I]) => (
-                <button key={k} type="button" onClick={() => { if (k === "survey") { setSurvey(true); return; } setMethod(k); setPick(""); }} aria-pressed={method === k}
-                  className={cn("surface flex flex-col items-center justify-center gap-1.5 rounded-xl px-1 py-2.5 text-center text-[10.5px] font-semibold leading-tight transition-all", method === k ? "border-primary/70 bg-accent/40 text-foreground ring-1 ring-primary/40" : "text-muted-foreground")}>
-                  <I className={cn("size-5", method === k && "text-primary")} />{l}
-                </button>
+                <Button variant="outline" key={k} type="button" onClick={() => { if (k === "survey") { setSurvey(true); return; } setMethod(k); setPick(""); }} aria-pressed={method === k}
+                  className={cn("flex min-h-11 items-center justify-start gap-2 rounded-md px-3 py-2 text-right text-xs font-semibold leading-normal shadow-none transition-colors", method === k ? "border-primary/70 bg-accent/40 text-foreground ring-1 ring-primary/40" : "text-muted-foreground")}>
+                  <I className={cn("size-4", method === k && "text-primary")} />{l}
+                </Button>
               ))}
             </div>
             {direct ? (
@@ -200,9 +200,9 @@ export function QuoteWizard() {
               </div>
             ) : (<>
             <Field label={method === "load" ? (path === "agr" ? "قدرة المضخة / الغطاس" : "إجمالي الحمل التشغيلي للمعدات") : method === "bill" ? "مبلغ الفاتورة الشهرية" : method === "kwh" ? "الاستهلاك الشهري" : "استهلاك الديزل الشهري"} hint={method === "load" ? (path === "agr" ? "حصان" : "كيلوواط") : method === "bill" ? "ريال يمني" : method === "kwh" ? "كيلوواط ساعة" : "لتر ديزل"}>
-              <div dir="ltr" className="flex h-16 items-center gap-2 rounded-2xl border border-silver/30 bg-gradient-to-b from-background/90 to-secondary/60 pl-2 pr-3 shadow-inner backdrop-blur-xl transition focus-within:border-blue focus-within:shadow-[0_0_24px_-4px_var(--color-blue)] focus-within:ring-4 focus-within:ring-blue/20">
+              <div dir="ltr" className="flex h-12 items-center gap-2 rounded-md border border-input bg-card pl-2 pr-3 transition focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20">
                 <span className="shrink-0 whitespace-nowrap rounded-full border border-silver/40 bg-gradient-to-b from-secondary to-background px-3 py-1.5 text-[11px] font-bold tracking-wide text-silver shadow-sm">{method === "load" ? (path === "agr" ? "حصان HP" : "kW") : method === "bill" ? "ر.ي / شهر" : method === "kwh" ? "kWh / شهر" : "لتر / شهر"}</span>
-                <input inputMode="decimal" dir="ltr" className="h-full min-w-0 flex-1 bg-transparent text-right font-display text-3xl font-extrabold tracking-wide text-foreground outline-none placeholder:text-muted-foreground" placeholder="0" value={amount}
+                <input inputMode="decimal" dir="ltr" className="h-full min-w-0 flex-1 bg-transparent text-right text-xl font-semibold tracking-wide text-foreground outline-none placeholder:text-muted-foreground" placeholder="0" value={amount}
                   onChange={(e) => setAmount(e.target.value.replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[^\d.]/g, ""))} />
                 {amount && <button type="button" aria-label="مسح" onClick={() => setAmount("")} className="grid size-8 shrink-0 place-items-center rounded-full bg-secondary text-muted-foreground transition hover:text-foreground">✕</button>}
               </div>
@@ -231,7 +231,7 @@ export function QuoteWizard() {
             <StepTitle title="كيف يتوزع استهلاكك بين الليل والنهار؟" />
             <div className="space-y-3">
               {(heavy ? [DAY_ONLY, ...NIGHT] : NIGHT).map((n) => (
-                <ChoiceCard key={n.k} selected={night === n.k} onClick={() => { setNight(n.k); setPick(""); setStep(3); }} icon={<n.icon className="size-6" />} title={n.t} desc={n.d} />
+                <ChoiceCard compact key={n.k} selected={night === n.k} onClick={() => { setNight(n.k); setPick(""); setStep(3); }} icon={<n.icon className="size-6" />} title={n.t} desc={n.d} />
               ))}
             </div>
             <WizardNav onBack={() => { setStep(1); }} onNext={() => night !== null && setStep(3)} disabled={night === null} />
@@ -276,7 +276,7 @@ export function QuoteWizard() {
             <StepTitle title="طريقة الدفع" />
             <div className="space-y-3">
               {PAYS.map((x) => (
-                <ChoiceCard key={x.k} selected={pay === x.k} onClick={() => setPay(x.k)} icon={<x.icon className="size-6" />} title={x.t} desc={x.d} />
+                <ChoiceCard compact key={x.k} selected={pay === x.k} onClick={() => setPay(x.k)} icon={<x.icon className="size-4" />} title={x.t} desc={x.d} />
               ))}
             </div>
             {pay && pay !== "cod" && (

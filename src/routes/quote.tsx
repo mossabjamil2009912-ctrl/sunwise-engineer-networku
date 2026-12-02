@@ -21,8 +21,8 @@ export const Route = createFileRoute("/quote")({
 function QuotePage() {
   return (
     <>
-      <PageHeader compact title="طلب عرض سعر" />
-      <main className="mx-auto max-w-xl px-5">
+      <PageHeader compact dense title="طلب عرض سعر" />
+      <main className="compact-choice-page mx-auto max-w-3xl px-4 pb-6">
         <QuoteWizard />
       </main>
     </>

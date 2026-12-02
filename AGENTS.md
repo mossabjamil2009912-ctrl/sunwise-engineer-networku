@@ -41,4 +41,5 @@ use the editor.
 - Normalize customer quote lines against the current catalog before calculations and final output; skip absent legacy accessories but reject missing essential equipment to avoid phantom prices or incomplete systems.
 - Customer wizard navigation restores prior answer snapshots; deriving later options from those answers prevents stale equipment after backtracking.
 - All document previews share ReportWindow and DocumentToolbar; keep tools outside the scroll area so navigation and zoom remain accessible.
+- Scope dense choice styles to opt-in form pages and ChoiceCard's compact prop; document portals and shared button defaults stay untouched so report controls retain their dimensions.
 - PDF previews render only the selected page with bounded canvas resolution; preserve client-only loading to protect SSR and phone memory.
