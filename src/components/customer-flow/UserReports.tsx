@@ -5,7 +5,7 @@ import { HtmlZoomView } from "@/components/customer-flow/HtmlZoomView";
 // User-mode study buttons shown after the quote: PVsyst, SLD diagram, economic feasibility.
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
-import { X, Download, Printer, RotateCw, FileChartColumn, Network, TrendingUp } from "lucide-react";
+import { X, Download, Printer, RotateCw, Share2 } from "lucide-react";
 import { itemsFromLines, itemLabel } from "@/lib/customer-flow/report-items";
 import { getStudySite } from "@/lib/customer-flow/user-reports.functions";
 import { CITY_AR, DIR_LABEL, simulate, SANAA_SITE, type Direction, type SystemSpec } from "@/lib/customer-flow/pvsyst-calc";
@@ -35,7 +35,7 @@ export function specFromLines(lines: ReportLine[]): SystemSpec | null {
 }
 
 type View = { title: string; url?: string; html?: string; file: string; isSld?: boolean; extra?: { label: string; file: string; data: string } | undefined };
-const big = "report-entry min-h-11 w-full justify-start rounded-md px-3 py-2 text-sm font-semibold";
+const big = "report-entry min-h-11 w-full justify-center rounded-md px-3 py-2 text-sm font-semibold";
 const save = (url: string, file: string) => { const a = document.createElement("a"); a.href = url; a.download = file; a.click(); };
 
 export function UserReports({ lines, total, dailyKwh, loads, city, customer }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string }) {
@@ -134,15 +134,30 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
     });
   });
   const printHtml = () => { const w = window.open("", "_blank"); if (!w || !view?.html) return; w.document.write(view.html.replace("</body>", "<script>onload=()=>print()</script></body>")); w.document.close(); };
+  const shareView = async () => {
+    if (!view) return;
+    try {
+      if (view.url) {
+        const blob = await fetch(view.url).then((response) => response.blob());
+        const file = new File([blob], view.file, { type: "application/pdf" });
+        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: view.title }); return; }
+        save(view.url, view.file);
+      } else if (view.html) {
+        const file = new File([view.html], `${view.file}.html`, { type: "text/html" });
+        if (navigator.canShare?.({ files: [file] })) { await navigator.share({ files: [file], title: view.title }); return; }
+        printHtml();
+      }
+    } catch (error) { if (!(error instanceof Error && error.name === "AbortError")) setErr(error instanceof Error ? error.message : "تعذرت المشاركة"); }
+  };
   const close = () => { if (view?.url) URL.revokeObjectURL(view.url); setView(null); };
   useBackLayer(dlg !== null, () => { if (!busy) setDlg(null); });
   useBackLayer(view !== null, close);
 
   if (!spec) return null;
   return <>
-    <Button variant="outline" type="button" onClick={() => setDlg("pv")} className={big}><FileChartColumn />دراسة PVsyst</Button>
-    <Button variant="outline" type="button" disabled={busy} onClick={() => void sld()} className={big}><Network />{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</Button>
-    <Button variant="outline" type="button" onClick={() => setDlg("fe")} className={big}><TrendingUp />دراسة الجدوى الاقتصادية</Button>
+    <Button variant="outline" type="button" onClick={() => setDlg("pv")} className={big}>دراسة PVsyst</Button>
+    <Button variant="outline" type="button" disabled={busy} onClick={() => void sld()} className={big}>{busy && !dlg ? "جارٍ الإنشاء..." : "مخطط SLD"}</Button>
+    <Button variant="outline" type="button" onClick={() => setDlg("fe")} className={big}>دراسة الجدوى الاقتصادية</Button>
     {err && !dlg && <p role="alert" className="text-center text-sm text-destructive">{err}</p>}
     <Dialog open={dlg !== null} onOpenChange={(open) => { if (!open && !busy) setDlg(null); }}>
       <DialogContent showCloseButton={false} className="study-settings" dir="rtl">
@@ -174,12 +189,15 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
       </DialogContent>
     </Dialog>
     {view && <ReportWindow open wide={Boolean(view.isSld)} onOpenChange={(open) => { if (!open) close(); }} title={view.title}
-      headerActions={view.isSld ? <Button variant="outline" size="icon" disabled={busy} onClick={() => void updateSld("light", sldOrient === "landscape" ? "portrait" : "landscape")} aria-label={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"} title={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"}><RotateCw /></Button> : null}
+      headerActions={<>
+        {view.extra && <Button variant="ghost" size="tool" aria-label="تحميل ملف أوتوكاد DXF" title="تحميل ملف أوتوكاد DXF" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }}><Download /></Button>}
+        {view.isSld && <Button variant="ghost" size="tool" disabled={busy} onClick={() => void updateSld("light", sldOrient === "landscape" ? "portrait" : "landscape")} aria-label={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"} title={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"}><RotateCw /></Button>}
+      </>}
       actions={<>
-        {view.url ? <Button variant="hero" onClick={() => save(required(view.url), view.file)}><Download />حفظ PDF</Button> : <Button variant="hero" onClick={printHtml}><Printer />طباعة / حفظ PDF</Button>}
-        {view.extra && <Button variant="outline" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }}><Download />{view.extra.label}</Button>}
+        {view.url ? <Button variant="hero" onClick={() => save(required(view.url), view.file)}><Download />تحميل</Button> : <Button variant="hero" onClick={printHtml}><Printer />حفظ PDF</Button>}
+        <Button variant="ink" onClick={() => void shareView()}><Share2 />مشاركة</Button>
       </>}>
-      {view.url ? <PdfView url={view.url} initialFit={view.isSld ? "page" : "width"} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
+      {view.url ? <PdfView url={view.url} initialFit="width" /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
     </ReportWindow>}
   </>;
 }

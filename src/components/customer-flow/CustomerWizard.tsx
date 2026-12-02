@@ -1,7 +1,7 @@
 import { useReducer, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BatteryCharging, Building2, Calculator, Check, ChevronDown, Fuel, Gauge, Moon, Network, Receipt, Sun, SunMoon, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, Building2, Check, ChevronDown, Fuel, Gauge, Moon, Network, Receipt, Sun, SunMoon, Wrench, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCard, Field, SelectBox, StepTitle, SuccessCard, errMsg } from "@/components/acts/kit";

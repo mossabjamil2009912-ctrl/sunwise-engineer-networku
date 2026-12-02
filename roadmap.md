@@ -45,6 +45,6 @@
 - [x] Verify live flows, reports, downloads, pinch zoom, and existing tests (47 tests; live residential/commercial flows, quote download and all study previews; pinch changed document zoom while header and browser scale stayed fixed)
 
 ## Exact reference presentation
-- [ ] Match vertical battery choices, expandable mounts, and ordered result actions
-- [ ] Match document windows, fixed actions, and initial full-width previews
-- [ ] Verify live mobile/desktop flows, document zoom, downloads, and relevant tests
+- [x] Match vertical battery choices, expandable mounts, and ordered result actions
+- [x] Match document windows, fixed actions, and initial full-width previews
+- [x] Verify live mobile commercial and desktop residential flows, quote download, all study previews, fixed-header zoom, and 47 passing tests
