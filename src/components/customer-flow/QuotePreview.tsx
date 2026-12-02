@@ -31,7 +31,7 @@ export function QuotePreview({ open, onOpenChange, title, lines }: { open: boole
   return <ReportWindow open={open} onOpenChange={onOpenChange} title="عرض السعر" actions={<>
     <Button variant="hero" disabled={busy} onClick={() => void run(false)}><Download />حفظ PDF</Button>
     <Button variant="outline" onClick={print}><Printer />طباعة</Button>
-    <Button variant="outline" disabled={busy} onClick={() => void run(true)}><Share2 />مشاركة</Button>
+    <Button variant="ink" disabled={busy} onClick={() => void run(true)}><Share2 />مشاركة</Button>
   </>}>
     <HtmlZoomView title="معاينة عرض السعر" html={html} />
     {error && <p role="alert" className="p-2 text-sm text-destructive">{error}</p>}

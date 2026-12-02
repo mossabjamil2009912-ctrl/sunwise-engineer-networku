@@ -72,7 +72,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
 
   if (done) return <SuccessCard title="تم تأكيد طلب الشراء" desc="سيتواصل معك قسم المبيعات لتأكيد العنوان وموعد التسليم." onBack={onExit} backLabel="الرجوع للبداية" />;
   return <div className="customer-wizard space-y-3">
-    <div className="flex items-center justify-between gap-2 border-b border-border pb-2">
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-2 border-b border-border pb-2">
       <Button variant="ghost" size="sm" onClick={back}><ArrowRight />رجوع</Button>
       <span className="min-w-0 text-right text-xs font-semibold text-muted-foreground">{path === "res" ? "السكني" : "التجاري"} · {remoteTitle(remoteFlow, stage, TITLE[stage])}</span>
     </div>
@@ -83,7 +83,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       </>}
       {stage === "value" && <>
         {path === "com" && s.method === "kwh" && <div className="consumption-segments" role="group" aria-label="فترة الاستهلاك">{([['month', 'شهري'], ['day', 'يومي'], ['hour', 'بالساعة']] as const).map(([unit, label]) => <Button key={unit} variant="segment" size="compact" aria-pressed={s.unit === unit} onClick={() => edit({ unit, useHours: unit === "hour", lines: [], inverter: null })}>{label}</Button>)}</div>}
-        <Field label={remoteTitle(remoteFlow, "value", valueLabel)}><Input autoFocus aria-label={remoteTitle(remoteFlow, "value", valueLabel)} placeholder="0" inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="h-12 text-center text-xl" /></Field>
+        <Field label={remoteTitle(remoteFlow, "value", valueLabel)}><Input aria-label={remoteTitle(remoteFlow, "value", valueLabel)} inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="consumption-input mx-auto h-11 max-w-sm text-center text-base" /></Field>
         {hoursInput(s) && <HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} dailyPreview={Number(s.amount) * operatingHoursCount(s.periods)} />}
         <p className="text-center text-xs text-muted-foreground">سعر الكيلووات: <b>{price} ريال</b></p>
         <Button variant="hero" size="lg" className="choice-confirm-action w-full" disabled={!valueReady} onClick={() => safely(() => {
@@ -131,8 +131,8 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       </>}
       {stage === "storage" && <>
         <FlowStepTitle config={remoteFlow} stage="storage" title={storage.length ? "اختر نظام تخزين الطاقة:" : "اختر نوع البطارية:"} />
-        {configureRemoteOptions(remoteFlow, "storage", (battery?.opts ?? []).map((option) => ({ id: option, option, title: LV_BAT_LABELS[option] }))).map((item) => <ChoiceCard compact key={item.option} title={item.title} selected={battery?.current === item.option} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, item.option, items, price)))} />)}
-        <div className="grid gap-2 md:grid-cols-2">{storage.flatMap((group) => configureRemoteOptions(remoteFlow, "storage", group.opts.map((option) => ({ id: option, option, title: STORAGE_LABELS[option] }))).map((item) => <ChoiceCard compact key={item.option} title={item.title} {...(group.label !== item.title ? { desc: group.label } : {})} selected={false} icon={<BatteryCharging />} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, item.option, items, price)))} />))}</div>
+        <div className="choice-chip-grid">{configureRemoteOptions(remoteFlow, "storage", (battery?.opts ?? []).map((option) => ({ id: option, option, title: LV_BAT_LABELS[option] }))).map((item) => <ChoiceCard compact chip key={item.option} title={item.title} selected={battery?.current === item.option} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, item.option, items, price)))} />)}
+        {storage.flatMap((group) => configureRemoteOptions(remoteFlow, "storage", group.opts.map((option) => ({ id: option, option, title: STORAGE_LABELS[option] }))).map((item) => <ChoiceCard compact chip key={item.option} title={item.title} selected={false} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, item.option, items, price)))} />))}</div>
       </>}
       {stage === "extras" && <>
         <FlowStepTitle config={remoteFlow} stage="extras" title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
@@ -142,7 +142,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
             <span className="min-w-0 flex-1 text-right"><span className="block text-sm font-semibold">قواعد الألواح</span>{selectedMount && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{selectedMount.title}</span>}</span>
             {selectedMount && <Check className="text-primary" />}<ChevronDown className={mountsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
           </Button>
-          {mountsOpen && <div id="panel-mount-options" className="mount-choices-options">{mounts.map((option) => <ChoiceCard compact key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}</div>}
+          {mountsOpen && <div id="panel-mount-options" className="mount-choices-options">{mounts.map((option) => <ChoiceCard compact soft key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}</div>}
         </section>}
         <Button variant="hero" size="lg" className="choice-confirm-action w-full" onClick={() => go("result")}>متابعة</Button>
       </>}
@@ -150,7 +150,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
         <div className="text-center"><FlowStepTitle config={remoteFlow} stage="result" title={s.title} /><p className="mt-3 font-display text-3xl font-bold text-primary">{money(total)}</p></div>
         <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
         <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={hourlyLoads(s, price)} city={customer.gov} customer={customer.name} />
-        <Button variant="glass" size="lg" className="w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
+        <Button variant="glass" size="lg" className="result-purchase-action w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
         <Button variant="ghost" size="lg" className="w-full" onClick={onExit}>الرجوع للبداية</Button>
       </>}
       {stage === "purchase" && <>

@@ -35,7 +35,7 @@ export function specFromLines(lines: ReportLine[]): SystemSpec | null {
 }
 
 type View = { title: string; url?: string; html?: string; file: string; isSld?: boolean; extra?: { label: string; file: string; data: string } | undefined };
-const big = "min-h-12 w-full rounded-md px-4 py-3 text-base font-semibold";
+const big = "report-entry min-h-11 w-full justify-start rounded-md px-3 py-2 text-sm font-semibold";
 const save = (url: string, file: string) => { const a = document.createElement("a"); a.href = url; a.download = file; a.click(); };
 
 export function UserReports({ lines, total, dailyKwh, loads, city, customer }: { lines: ReportLine[]; total: number; dailyKwh: number | null; loads?: number[] | null | undefined; city: string; customer: string }) {

@@ -46,8 +46,8 @@ export function StepBar({ step, total, labels }: { step: number; total: number; 
   );
 }
 
-export function ChoiceCard({ selected, onClick, icon, title, desc, badge, className, compact = false }: {
-  selected: boolean; onClick: () => void; icon?: ReactNode; title: string; desc?: string; badge?: string; className?: string; compact?: boolean;
+export function ChoiceCard({ selected, onClick, icon, title, desc, badge, className, compact = false, chip = false, soft = false }: {
+  selected: boolean; onClick: () => void; icon?: ReactNode; title: string; desc?: string; badge?: string; className?: string; compact?: boolean; chip?: boolean; soft?: boolean;
 }) {
   return (
     <Button variant="glass"
@@ -56,22 +56,23 @@ export function ChoiceCard({ selected, onClick, icon, title, desc, badge, classN
       aria-pressed={selected}
       className={cn(
         "relative flex h-auto w-full items-center justify-start rounded-md border text-right transition-colors",
-        compact ? "min-h-11 gap-2 px-2.5 py-2 shadow-none" : "min-h-14 gap-3 p-4",
-        selected ? "border-primary bg-primary/5 text-foreground" : "border-border bg-card hover:border-primary/40",
+        compact ? "min-h-11 gap-2 px-3 py-2 shadow-none" : "min-h-14 gap-3 p-4",
+        chip && "choice-chip justify-center text-center",
+        selected ? compact && !soft ? "border-primary bg-primary text-primary-foreground hover:bg-primary/90" : "border-primary bg-accent text-foreground hover:bg-accent" : "border-border bg-card hover:border-primary/40",
         className,
       )}
     >
-      {icon && (
+      {icon && !chip && (
         <span className={cn("relative flex shrink-0 items-center justify-center rounded-md transition-colors", compact ? "size-7" : "size-10", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
           <span className="relative">{icon}</span>
         </span>
       )}
       <span className="min-w-0 flex-1">
         <span className={cn("block break-words font-semibold leading-snug", compact ? "text-sm" : "text-base")}>{title}</span>
-        {desc && <span className={cn("mt-0.5 block break-words text-muted-foreground", compact ? "text-xs leading-normal" : "text-sm leading-relaxed")}>{desc}</span>}
+        {desc && <span className={cn("mt-0.5 block break-words", selected && compact && !soft ? "text-primary-foreground" : "text-muted-foreground", compact ? "text-xs leading-normal" : "text-sm leading-relaxed")}>{desc}</span>}
       </span>
       {badge && <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-bold text-primary">{badge}</span>}
-      <span className={cn("flex size-5 shrink-0 items-center justify-center rounded-full border", selected ? "border-primary bg-primary text-primary-foreground" : "border-border-strong")}>
+      <span className={cn("flex size-4 shrink-0 items-center justify-center", !chip && "rounded-full border", selected ? "border-current" : "border-border-strong", chip && !selected && "hidden")}>
         {selected && <Check className="size-3" />}
       </span>
     </Button>

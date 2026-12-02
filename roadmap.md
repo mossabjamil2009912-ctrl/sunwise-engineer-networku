@@ -38,3 +38,8 @@
 - [x] Group live panel mounts in an inline expandable choice section
 - [x] Refine proportional document windows and readable mobile previews without changing exports
 - [x] Verify live flow, report types, zoom, downloads, and existing tests (47 passed; mobile/desktop quote, PVsyst, feasibility, SLD and quote PDF download verified)
+
+## Screenshot-inspired customer presentation
+- [x] Refine choice grids, selected states, empty compact consumption field, and panel mounts
+- [x] Refine document windows with fixed controls and document-only zoom
+- [x] Verify live flows, reports, downloads, pinch zoom, and existing tests (47 tests; live residential/commercial flows, quote download and all study previews; pinch changed document zoom while header and browser scale stayed fixed)

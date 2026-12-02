@@ -12,7 +12,7 @@ export function PdfView({ url, autoRotate: _autoRotate = false, initialFit = "wi
   const [error, setError] = useState("");
   const [rendering, setRendering] = useState(true);
   const box = useRef<HTMLDivElement>(null);
-  const viewer = useDocumentZoom(size, `${url}-${pageNumber}-${rotation}`, initialFit, initialFit === "page" ? 0.65 : 0);
+  const viewer = useDocumentZoom(size, `${url}-${pageNumber}-${rotation}`, initialFit);
   const [sharpZoom, setSharpZoom] = useState(1);
   useEffect(() => { const timer = setTimeout(() => setSharpZoom(viewer.zoom), 180); return () => clearTimeout(timer); }, [viewer.zoom]);
   useEffect(() => {

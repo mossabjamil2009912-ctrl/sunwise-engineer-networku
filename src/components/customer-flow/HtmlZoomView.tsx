@@ -6,8 +6,9 @@ const BASE_WIDTH = 840;
 export function HtmlZoomView({ title, html }: { title: string; html: string }) {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(1120);
-  const [width, setWidth] = useState(BASE_WIDTH);
-  const viewer = useDocumentZoom({ width, height }, html);
+  const isQuote = html.includes("<th>الصنف والمواصفات</th>");
+  const [width, setWidth] = useState(isQuote ? 760 : BASE_WIDTH);
+  const viewer = useDocumentZoom({ width, height }, html, "width", isQuote ? 0.75 : 0);
   const measure = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
@@ -37,33 +38,31 @@ export function HtmlZoomView({ title, html }: { title: string; html: string }) {
         .kv-row,.kv-row b{font-size:14px}.foot{margin-top:16px}
         svg,canvas,img{max-width:100%;height:auto}
         table.tbl{font-size:11px;table-layout:fixed;overflow-wrap:anywhere}table.tbl th{font-size:11px;padding:6px 3px}table.tbl td{padding:6px 3px}
-        .preview-quote table,.preview-quote tbody{display:block;width:100%}
-        .preview-quote thead{display:none}
-        .preview-quote tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--primary);margin-top:12px;padding:8px 0;gap:6px}
-        .preview-quote td{border:0;padding:4px;font-size:13px;overflow-wrap:anywhere}
-        .preview-quote td:nth-child(1){color:var(--muted-foreground);font-size:11px}
-        .preview-quote td:nth-child(2),.preview-quote td[colspan]{grid-column:1/-1}
-        .preview-quote small{font-size:12px;line-height:1.8;color:var(--muted-foreground)}
-        .preview-quote td[data-label]:before{content:attr(data-label);display:block;color:var(--muted-foreground);font-size:11px}
-        .preview-quote tbody tr:last-child{background:var(--muted)}
       }`;
     doc.head.appendChild(style);
-    if (doc.querySelector("table thead tr")?.children.length === 6 && !doc.querySelector("table.tbl")) {
-      doc.body.classList.add("preview-quote");
-      const labels = Array.from(doc.querySelectorAll("thead th")).map((cell) => cell.textContent ?? "");
-      doc.querySelectorAll("tbody tr").forEach((row) => { if (row.children.length === 6) Array.from(row.children).forEach((cell, index) => { if (index > 1) cell.setAttribute("data-label", labels[index] ?? ""); }); });
-    }
     measure();
     void doc.fonts.ready.then(measure);
-  }, [measure]);
+    if (isQuote) requestAnimationFrame(() => {
+      const el = viewer.scroller.current;
+      if (el) el.scrollLeft = el.scrollWidth - el.clientWidth;
+    });
+  }, [measure, isQuote, viewer.scroller]);
   useEffect(() => {
     const el = viewer.scroller.current;
     if (!el) return;
-    const resize = () => setWidth(el.clientWidth < 700 ? Math.max(280, el.clientWidth - 16) : BASE_WIDTH);
+    const resize = () => setWidth(isQuote ? 760 : el.clientWidth < 700 ? Math.max(280, el.clientWidth - 12) : BASE_WIDTH);
     resize();
     const observer = new ResizeObserver(resize); observer.observe(el);
     return () => observer.disconnect();
-  }, [viewer.scroller]);
+  }, [viewer.scroller, isQuote]);
+  useEffect(() => {
+    const el = viewer.scroller.current;
+    if (isQuote && el && viewer.mode !== "custom") {
+      const frame = requestAnimationFrame(() => { el.scrollLeft = el.scrollWidth - el.clientWidth; });
+      return () => cancelAnimationFrame(frame);
+    }
+    return undefined;
+  }, [isQuote, viewer.mode, viewer.zoom, width, height, viewer.scroller]);
   useEffect(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;
