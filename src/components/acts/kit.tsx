@@ -56,13 +56,13 @@ export function ChoiceCard({ selected, onClick, icon, title, desc, badge, classN
       aria-pressed={selected}
       className={cn(
         "relative flex h-auto w-full items-center justify-start rounded-md border text-right transition-colors",
-        compact ? "min-h-11 gap-2.5 px-3 py-2.5 shadow-none" : "min-h-14 gap-3 p-4",
+        compact ? "min-h-11 gap-2 px-2.5 py-2 shadow-none" : "min-h-14 gap-3 p-4",
         selected ? "border-primary bg-primary/5 text-foreground" : "border-border bg-card hover:border-primary/40",
         className,
       )}
     >
       {icon && (
-        <span className={cn("relative flex shrink-0 items-center justify-center rounded-md transition-colors", compact ? "size-8" : "size-10", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
+        <span className={cn("relative flex shrink-0 items-center justify-center rounded-md transition-colors", compact ? "size-7" : "size-10", selected ? "bg-primary text-primary-foreground" : "bg-secondary text-foreground")}>
           <span className="relative">{icon}</span>
         </span>
       )}

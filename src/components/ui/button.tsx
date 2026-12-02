@@ -19,6 +19,7 @@ const buttonVariants = cva(
         hero: "bg-primary text-primary-foreground hover:bg-primary/90",
         glass: "border border-border bg-card text-foreground hover:border-border-strong hover:bg-muted",
         subtle: "bg-secondary/70 text-muted-foreground hover:text-foreground hover:bg-secondary",
+        segment: "bg-transparent text-muted-foreground shadow-none hover:bg-card aria-pressed:bg-card aria-pressed:text-primary aria-pressed:shadow-sm",
       },
       size: {
         default: "min-h-11 px-4 py-2",
@@ -26,6 +27,8 @@ const buttonVariants = cva(
         lg: "min-h-12 rounded-md px-5 py-3 text-base",
         xl: "min-h-14 rounded-md px-6 py-3 text-base",
         icon: "h-11 w-11 p-0",
+        compact: "min-h-10 px-3 py-1.5 text-xs",
+        tool: "h-10 w-10 p-0",
       },
     },
     defaultVariants: {

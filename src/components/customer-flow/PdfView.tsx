@@ -4,7 +4,7 @@ import { canvasSize } from "@/lib/customer-flow/document-view";
 import { useDocumentZoom } from "@/lib/customer-flow/use-document-zoom";
 import { DocumentToolbar } from "./DocumentToolbar";
 
-export function PdfView({ url, autoRotate: _autoRotate = false }: { url: string; autoRotate?: boolean }) {
+export function PdfView({ url, autoRotate: _autoRotate = false, initialFit = "width" }: { url: string; autoRotate?: boolean; initialFit?: "width" | "page" }) {
   const [doc, setDoc] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(1);
   const [rotation, setRotation] = useState(0);
@@ -12,7 +12,7 @@ export function PdfView({ url, autoRotate: _autoRotate = false }: { url: string;
   const [error, setError] = useState("");
   const [rendering, setRendering] = useState(true);
   const box = useRef<HTMLDivElement>(null);
-  const viewer = useDocumentZoom(size, `${url}-${pageNumber}-${rotation}`);
+  const viewer = useDocumentZoom(size, `${url}-${pageNumber}-${rotation}`, initialFit);
   const [sharpZoom, setSharpZoom] = useState(1);
   useEffect(() => { const timer = setTimeout(() => setSharpZoom(viewer.zoom), 180); return () => clearTimeout(timer); }, [viewer.zoom]);
   useEffect(() => {

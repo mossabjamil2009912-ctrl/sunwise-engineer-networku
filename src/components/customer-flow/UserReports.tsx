@@ -173,13 +173,13 @@ export function UserReports({ lines, total, dailyKwh, loads, city, customer }: {
         <footer className="report-window-footer"><Button variant="hero" disabled={busy} onClick={() => void (dlg === "pv" ? pvsyst() : feas())}>{busy ? "جارٍ الإنشاء..." : "إنشاء الدراسة"}</Button></footer>
       </DialogContent>
     </Dialog>
-    {view && <ReportWindow open onOpenChange={(open) => { if (!open) close(); }} title={view.title}
+    {view && <ReportWindow open wide={Boolean(view.isSld)} onOpenChange={(open) => { if (!open) close(); }} title={view.title}
       headerActions={view.isSld ? <Button variant="outline" size="icon" disabled={busy} onClick={() => void updateSld("light", sldOrient === "landscape" ? "portrait" : "landscape")} aria-label={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"} title={sldOrient === "landscape" ? "تحويل إلى طولي" : "تحويل إلى عرضي"}><RotateCw /></Button> : null}
       actions={<>
         {view.url ? <Button variant="hero" onClick={() => save(required(view.url), view.file)}><Download />حفظ PDF</Button> : <Button variant="hero" onClick={printHtml}><Printer />طباعة / حفظ PDF</Button>}
         {view.extra && <Button variant="outline" onClick={() => { const u = URL.createObjectURL(new Blob([required(view.extra).data], { type: "application/dxf" })); save(u, required(view.extra).file); setTimeout(() => URL.revokeObjectURL(u), 5000); }}><Download />{view.extra.label}</Button>}
       </>}>
-      {view.url ? <PdfView url={view.url} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
+      {view.url ? <PdfView url={view.url} initialFit={view.isSld ? "page" : "width"} /> : <HtmlZoomView title={view.title} html={view.html ?? ""} />}
     </ReportWindow>}
   </>;
 }

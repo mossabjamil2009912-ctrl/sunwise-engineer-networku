@@ -1,7 +1,7 @@
 import { useReducer, useState } from "react";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { ArrowRight, BatteryCharging, Building2, Calculator, Check, Fuel, Gauge, Moon, Network, Receipt, Sun, SunMoon, Wrench, Zap } from "lucide-react";
+import { ArrowRight, BatteryCharging, Building2, Calculator, Check, ChevronDown, Fuel, Gauge, Moon, Network, Receipt, Sun, SunMoon, Wrench, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ChoiceCard, Field, SelectBox, StepTitle, SuccessCard, errMsg } from "@/components/acts/kit";
@@ -33,6 +33,9 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
   const s = flow.current, stage = s.stage;
   const [error, setError] = useState(""), [preview, setPreview] = useState(false), [busy, setBusy] = useState(false), [done, setDone] = useState(false);
   const [customer, setCustomer] = useState({ name: "", phone: "", gov: "", city: "", pay: "" });
+  const [mountsOpen, setMountsOpen] = useState(false);
+  const mounts = configureRemoteOptions(remoteFlow, "extras", items.filter((i) => i.key.startsWith(MOUNT_PREFIX)).map((item) => ({ id: item.key, item, title: item.name, desc: `${money(Number(item.price))} للوح الواحد` })));
+  const selectedMount = mounts.find((option) => option.item.key === s.extras.mount);
   const send = useServerFn(sendCustomerQuoteRequest);
   const edit = (patch: Partial<FlowState>) => { setError(""); dispatch({ type: "edit", patch }); };
   const go = (next: Stage, patch: Partial<FlowState> = {}) => {
@@ -79,7 +82,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
         {configureRemoteOptions(remoteFlow, "method", [{ id: "bill", key: "bill", title: "فاتورة شهرية (ريال)", icon: Receipt }, { id: "kwh", key: "kwh", title: "استهلاك (كيلووات)", icon: Gauge }, { id: "diesel", key: "diesel", title: "استهلاك الديزل (لتر)", icon: Fuel }] as const).map((m) => <ChoiceCard compact key={m.key} title={m.title} selected={s.method === m.key} icon={<m.icon />} onClick={() => go("value", { method: m.key, amount: "", unit: "month", useHours: false })} />)}
       </>}
       {stage === "value" && <>
-        {path === "com" && s.method === "kwh" && <div className="grid grid-cols-3 gap-2">{([['month', 'شهري'], ['day', 'يومي'], ['hour', 'بالساعة']] as const).map(([unit, label]) => <Button key={unit} variant={s.unit === unit ? "hero" : "glass"} aria-pressed={s.unit === unit} onClick={() => edit({ unit, useHours: unit === "hour", lines: [], inverter: null })}>{label}</Button>)}</div>}
+        {path === "com" && s.method === "kwh" && <div className="consumption-segments" role="group" aria-label="فترة الاستهلاك">{([['month', 'شهري'], ['day', 'يومي'], ['hour', 'بالساعة']] as const).map(([unit, label]) => <Button key={unit} variant="segment" size="compact" aria-pressed={s.unit === unit} onClick={() => edit({ unit, useHours: unit === "hour", lines: [], inverter: null })}>{label}</Button>)}</div>}
         <Field label={remoteTitle(remoteFlow, "value", valueLabel)}><Input autoFocus aria-label={remoteTitle(remoteFlow, "value", valueLabel)} placeholder="0" inputMode="decimal" dir="ltr" value={s.amount} onChange={(e) => edit({ amount: DIGITS(e.target.value), lines: [], inverter: null })} className="h-12 text-center text-xl" /></Field>
         {hoursInput(s) && <HoursPicker periods={s.periods} onChange={(periods) => edit({ periods })} dailyPreview={Number(s.amount) * operatingHoursCount(s.periods)} />}
         <p className="text-center text-xs text-muted-foreground">سعر الكيلووات: <b>{price} ريال</b></p>
@@ -134,7 +137,13 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       {stage === "extras" && <>
         <FlowStepTitle config={remoteFlow} stage="extras" title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
         {configureRemoteOptions(remoteFlow, "extras", ([{ id: "gnd", key: "gnd", category: "grounding", title: "بند التأريض" }, { id: "lp", key: "lp", category: "lightning", title: "بند مانعات الصواعق" }] as const)).filter((option) => items.some((i) => i.category === option.category)).map((option) => <ChoiceCard compact key={option.key} title={option.title} selected={s.extras[option.key]} icon={<Check />} onClick={() => edit({ extras: { ...s.extras, [option.key]: !s.extras[option.key] } })} />)}
-        {configureRemoteOptions(remoteFlow, "extras", items.filter((i) => i.key.startsWith(MOUNT_PREFIX)).map((item) => ({ id: item.key, item, title: item.name, desc: `${money(Number(item.price))} للوح الواحد` }))).map((option) => <ChoiceCard compact key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}
+        {mounts.length > 0 && <section className="mount-choices">
+          <Button variant="ghost" className="mount-choices-trigger" aria-expanded={mountsOpen} aria-controls="panel-mount-options" onClick={() => setMountsOpen((open) => !open)}>
+            <span className="min-w-0 flex-1 text-right"><span className="block text-sm font-semibold">قواعد الألواح</span>{selectedMount && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{selectedMount.title}</span>}</span>
+            {selectedMount && <Check className="text-primary" />}<ChevronDown className={mountsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+          </Button>
+          {mountsOpen && <div id="panel-mount-options" className="mount-choices-options">{mounts.map((option) => <ChoiceCard compact key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}</div>}
+        </section>}
         <Button variant="hero" size="lg" className="choice-confirm-action w-full" onClick={() => go("result")}>متابعة</Button>
       </>}
       {stage === "result" && <>

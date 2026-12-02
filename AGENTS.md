@@ -40,6 +40,7 @@ use the editor.
 - Customer sizing uses the dedicated server-only main-project bridge for public live prices and optional validated formulas/flow settings; never expose private CRM settings or silently substitute sample engineers.
 - Normalize customer quote lines against the current catalog before calculations and final output; skip absent legacy accessories but reject missing essential equipment to avoid phantom prices or incomplete systems.
 - Customer wizard navigation restores prior answer snapshots; deriving later options from those answers prevents stale equipment after backtracking.
-- All document previews share ReportWindow and DocumentToolbar; keep tools outside the scroll area so navigation and zoom remain accessible.
-- Scope dense choice styles to opt-in form pages and ChoiceCard's compact prop; document portals and shared button defaults stay untouched so report controls retain their dimensions.
+- All document previews share proportional ReportWindow and DocumentToolbar; keep tools outside the scroll area so navigation and zoom remain accessible.
+- Scope dense choice styles to opt-in form pages and ChoiceCard's compact prop; use dedicated compact/tool button sizes rather than shrinking shared defaults.
+- Adapt HTML document previews independently of exports, preserving original printable content and calculations while allowing phone-sized reading.
 - PDF previews render only the selected page with bounded canvas resolution; preserve client-only loading to protect SSR and phone memory.

@@ -32,3 +32,9 @@
 ## Compact choice screens
 - [x] Scope compact choice rows, titles, fields, and navigation to customer and engineer forms
 - [x] Verify mobile/desktop choices, backtracking, live quote, and unchanged large study windows (47 tests passed; live residential/commercial quotes and SLD zoom verified)
+
+## Logo identity and refined document presentation
+- [ ] Match screens to actual logo colors and compact consumption/hour controls
+- [ ] Group live panel mounts in an inline expandable choice section
+- [ ] Refine proportional document windows and readable mobile previews without changing exports
+- [ ] Verify live flow, report types, zoom, downloads, and existing tests
