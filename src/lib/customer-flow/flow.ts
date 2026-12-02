@@ -53,10 +53,15 @@ export function availableInverters(s: FlowState, items: EqItem[], price: number)
 }
 const specs = (item: EqItem) => Array.isArray(item.specs) ? item.specs.map(String) : [];
 export const itemLine = (item: EqItem, qty: number): EqLine => ({ key: item.key, name: item.name, unit: item.unit, price: Number(item.price ?? 0), qty, specs: specs(item) });
+/** Old templates may select quantities, but cannot supply equipment or prices. */
+const liveLines = (lines: EqLine[], items: EqItem[]): EqLine[] => lines.flatMap((line) => {
+  const item = items.find((i) => i.key === line.key);
+  return item ? [{ ...line, ...itemLine(item, line.qty) }] : [];
+});
 export function finalizeLines(lines: EqLine[], items: EqItem[], type: "res" | "com"): EqLine[] {
-  const equations = applyEquations(lines, items, (line) => items.some((i) => i.key === line.key) ? line.key : catalogKeyFor(line), F, type);
+  const equations = applyEquations(liveLines(lines, items), items, (line) => line.key, F, type);
   const catalog: CatItem[] = items.map((i) => ({ ...i, specs: i.specs ?? [], active: i.active !== false, kind: i.kind ?? "item" }));
-  return orderLines(applyAutoRules(equations, catalog, (l) => catalogKeyFor(l), type), (l) => items.find((i) => i.key === l.key)?.category);
+  return orderLines(liveLines(applyAutoRules(equations, catalog, (l) => l.key, type), items), (l) => items.find((i) => i.key === l.key)?.category);
 }
 export function buildQuote(s: FlowState, items: EqItem[], price: number): { lines: EqLine[]; title: string } {
   const initial = presetFor(s, price);
@@ -70,11 +75,9 @@ export function buildQuote(s: FlowState, items: EqItem[], price: number): { line
   for (const [key, qty] of template) {
     const item = items.find((i) => i.key === key);
     if (item) lines.push(itemLine(item, qty));
-    else {
-      const original = preset.lines?.find((l) => l.key === key || catalogKeyFor(l) === key);
-      if (original) lines.push({ ...original, key, qty });
-      else throw new Error("صنف المنظومة غير متوفر: " + key);
-    }
+    // Missing legacy accessories are not requirements or fallback quote items.
+    // Essential equipment must still exist; never produce an incomplete sized system.
+    else if (/^(INV_|PV_|BAT_)/.test(key)) throw new Error("صنف المنظومة غير متوفر: " + key);
   }
   return { lines: finalizeLines(lines, items, type), title: equation && s.inverter ? `${s.inverter.units > 1 ? `${s.inverter.units} × ` : ""}${s.inverter.kw} كيلو — ${s.inverter.hv ? "HV" : "LV"}` : preset.title };
 }
@@ -110,5 +113,5 @@ export function afterEquipment(s: FlowState, items: EqItem[], price: number): St
 export function withExtras(s: FlowState, items: EqItem[]): EqLine[] {
   const inverters = s.lines.filter((l) => items.find((i) => i.key === l.key)?.category === "inverters").reduce((n, l) => n + l.qty, 0);
   const panels = s.lines.filter((l) => items.find((i) => i.key === l.key)?.category === "panels").reduce((n, l) => n + l.qty, 0);
-  return [...s.lines, ...extraBundles(s.extras, inverters, panels, items.map((i) => ({ ...i, specs: i.specs ?? [] })))];
+  return liveLines([...s.lines, ...extraBundles(s.extras, inverters, panels, items.map((i) => ({ ...i, specs: i.specs ?? [] })))], items);
 }

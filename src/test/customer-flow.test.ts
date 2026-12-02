@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import catalog from "./fixtures/customer-catalog.json";
-import { afterEquipment, availableInverters, buildQuote, dailyFor, flowReducer, hourlyLoads, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, type FlowHistory, type FlowState } from "@/lib/customer-flow/flow";
+import { afterEquipment, availableInverters, buildQuote, dailyFor, finalizeLines, flowReducer, hourlyLoads, hoursInput, initialFlow, nightFor, nightOptions, replaceBattery, replaceStorage, stageAfterValue, storageOptions, withExtras, type FlowHistory, type FlowState } from "@/lib/customer-flow/flow";
 import { operatingHoursCount, nightPctFromHours } from "@/lib/customer-flow/load-hours";
 import { F } from "@/lib/customer-flow/formulas";
 
@@ -77,6 +77,46 @@ describe("reference customer residential/commercial paths", () => {
     const state = configured("res", 2.5), live = items.map((i) => i.key === "PV_SUNTECH_595" ? { ...i, price: 123.45 } : i);
     const quote = buildQuote(state, live, price);
     expect(quote.lines.find((l) => l.key === "PV_SUNTECH_595")?.price).toBe(123.45);
+  });
+  it("commercial quotes do not require or add mc4_connector when the API omits it", () => {
+    const live = items.filter((item) => item.key !== "mc4_connector");
+    const state = configured("com", 800, "hv");
+    const inverter = availableInverters(state, live, price).find((option) => option.kw === 50);
+    if (!inverter) throw new Error("Expected live 50 kW inverter");
+    const quote = buildQuote({ ...state, inverter }, live, price);
+    expect(quote.lines.length).toBeGreaterThan(0);
+    expect(quote.lines.some((line) => line.key === "mc4_connector")).toBe(false);
+    expect(quote.lines.find((line) => line.key === inverter.key)?.qty).toBe(inverter.units);
+    expect(quote.lines.every((line) => live.some((item) => item.key === line.key && Number(item.price) === line.price))).toBe(true);
+  });
+  it("small residential quotes omit missing legacy accessories instead of using preset data", () => {
+    const live = items.filter((item) => item.key !== "mc4_connector" && item.category !== "stands");
+    const quote = buildQuote(configured("res", 2.5), live, price);
+    expect(quote.lines.some((line) => line.key === "PV_SUNTECH_595")).toBe(true);
+    expect(quote.lines.every((line) => live.some((item) => item.key === line.key))).toBe(true);
+  });
+  it("final calculations and extras cannot retain stale items or local names, specs and prices", () => {
+    const state = sized(configured("res", 40));
+    const stale = { key: "mc4_connector", name: "local fallback", unit: "طقم", qty: 1, price: 2, specs: ["local"] };
+    const live = items.filter((item) => item.key !== "mc4_connector");
+    const source = [...state.lines.map((line) => ({ ...line, name: "old name", price: 999, specs: ["old specs"] })), stale];
+    for (const lines of [finalizeLines(source, live, "res"), withExtras({ ...state, lines: source }, live)]) {
+      expect(lines.length).toBeGreaterThan(0);
+      expect(lines.some((line) => line.key === "mc4_connector")).toBe(false);
+      for (const line of lines) {
+        const item = live.find((entry) => entry.key === line.key);
+        if (!item) throw new Error("Unexpected non-API item");
+        expect(line.name).toBe(item.name);
+        expect(line.price).toBe(Number(item.price));
+        expect(line.specs).toEqual(item.specs);
+      }
+    }
+  });
+  it("missing essential API equipment still blocks an incomplete quote", () => {
+    const state = configured("com", 160, "hv");
+    const inverter = availableInverters(state, items, price)[0];
+    if (!inverter) throw new Error("Expected live HV inverter");
+    expect(() => buildQuote({ ...state, inverter }, items.filter((item) => item.key !== "PV_SUNTECH_720"), price)).toThrow("صنف المنظومة غير متوفر: PV_SUNTECH_720");
   });
   it("LV battery selection keeps inverter/panels and changes requested battery", () => {
     const state = sized(configured("res", 40));

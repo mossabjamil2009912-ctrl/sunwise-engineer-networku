@@ -141,7 +141,10 @@ export const LV_BAT = "BAT_HITHIUM_16K_LV", LV_BAT_5 = "BAT_UF5000", HV_BAT = "B
 export function buildSystem(template: [string, number][], items: EqItem[], need: number, nightPct: number, inv: InvPick, f: Formulas = F): [string, number][] {
   const cat = (k: string) => items.find((i) => i.key === k)?.category;
   const { panels } = panelsFor(need, inv, f);
-  const rest = template.filter(([k]) => !["inverters", "panels", "batteries", "battery_controls"].includes(cat(k) ?? ""));
+  const rest = template.filter(([k]) => {
+    const category = cat(k);
+    return category !== undefined && !["inverters", "panels", "batteries", "battery_controls"].includes(category);
+  });
   if (inv.hv) {
     const invItem = items.find((i) => i.key === inv.key);
     const invSpecs = Array.isArray(invItem?.specs) ? (invItem.specs as unknown[]).map(String) : undefined;

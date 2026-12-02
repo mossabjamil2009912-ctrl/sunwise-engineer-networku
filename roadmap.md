@@ -24,3 +24,7 @@
 - [x] Apply remotely published formulas and customer-flow configuration safely
 - [ ] Publish `formulas` and `flow` from the main project's public bridge (blocked: requires changes in that project)
 - [x] Verify live reads and mocked submissions without creating real requests
+
+## API-only quote items
+- [x] Remove legacy accessory requirements and preset item fallback data from customer quotes
+- [x] Verify API-only quote output and live commercial inverter-to-result journey (47 tests passed; live mobile quote matched API items without MC4)
