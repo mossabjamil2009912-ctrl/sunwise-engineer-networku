@@ -42,6 +42,6 @@ use the editor.
 - Customer wizard navigation restores prior answer snapshots; deriving later options from those answers prevents stale equipment after backtracking.
 - All document previews share proportional ReportWindow and DocumentToolbar; keep tools outside the scroll area so navigation and zoom remain accessible.
 - Scope dense choice styles to opt-in form pages and ChoiceCard's compact prop; use dedicated compact/tool button sizes rather than shrinking shared defaults.
-- Adapt HTML document previews independently of exports; retain quote tables with a readable zoom floor and horizontal scrolling on phones, because reflowing columns changes the document's presentation.
+- Adapt HTML previews independently of exports; initially fit complete quote tables to the window width and retain manual zoom with horizontal scrolling on phones, because reflowing columns changes the document's presentation.
 - Keep document transforms and pinch handlers on the inner document surface only; fixed window controls and surrounding UI must not scale with document content.
 - PDF previews render only the selected page with bounded canvas resolution; preserve client-only loading to protect SSR and phone memory.

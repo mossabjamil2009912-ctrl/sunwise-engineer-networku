@@ -43,3 +43,8 @@
 - [x] Refine choice grids, selected states, empty compact consumption field, and panel mounts
 - [x] Refine document windows with fixed controls and document-only zoom
 - [x] Verify live flows, reports, downloads, pinch zoom, and existing tests (47 tests; live residential/commercial flows, quote download and all study previews; pinch changed document zoom while header and browser scale stayed fixed)
+
+## Exact reference presentation
+- [ ] Match vertical battery choices, expandable mounts, and ordered result actions
+- [ ] Match document windows, fixed actions, and initial full-width previews
+- [ ] Verify live mobile/desktop flows, document zoom, downloads, and relevant tests

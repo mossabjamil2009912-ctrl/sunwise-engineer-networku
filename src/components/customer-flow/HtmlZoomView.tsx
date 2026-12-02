@@ -8,7 +8,7 @@ export function HtmlZoomView({ title, html }: { title: string; html: string }) {
   const [height, setHeight] = useState(1120);
   const isQuote = html.includes("<th>الصنف والمواصفات</th>");
   const [width, setWidth] = useState(isQuote ? 760 : BASE_WIDTH);
-  const viewer = useDocumentZoom({ width, height }, html, "width", isQuote ? 0.75 : 0);
+  const viewer = useDocumentZoom({ width, height }, html, "width");
   const measure = useCallback(() => {
     const doc = iframeRef.current?.contentDocument;
     if (!doc) return;

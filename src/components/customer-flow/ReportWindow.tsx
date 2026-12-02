@@ -8,7 +8,6 @@ export function ReportWindow({ open, onOpenChange, title, children, actions, hea
   return <Dialog open={open} onOpenChange={onOpenChange}>
     <DialogContent showCloseButton={false} className={`report-window ${wide ? "report-window-wide" : ""} ${expanded ? "report-window-expanded" : ""}`} dir="rtl">
       <header className="report-window-header">
-        <img src="/__l5e/assets-v1/e6daaf54-3df9-4bd9-ad4b-bc588277dec7/actes-logo-black.png" alt="ACTES" className="report-window-logo" width={505} height={218} />
         <DialogTitle className="min-w-0 truncate text-base sm:text-lg" title={title}>{title}</DialogTitle>
         <DialogDescription className="sr-only">معاينة المستند وأدوات عرضه وحفظه</DialogDescription>
         <div className="flex shrink-0 items-center gap-1">{headerActions}

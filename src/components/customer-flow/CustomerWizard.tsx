@@ -76,7 +76,7 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       <Button variant="ghost" size="sm" onClick={back}><ArrowRight />رجوع</Button>
       <span className="min-w-0 text-right text-xs font-semibold text-muted-foreground">{path === "res" ? "السكني" : "التجاري"} · {remoteTitle(remoteFlow, stage, TITLE[stage])}</span>
     </div>
-    {!catalog.ok ? <div role="alert" className="space-y-3 text-sm text-destructive"><p>{catalog.error}</p><Button variant="glass" onClick={() => window.location.reload()}>إعادة المحاولة</Button></div> : <div className="customer-flow-body space-y-3" data-stage={stage} key={stage}>
+    {!catalog.ok ? <div role="alert" className="space-y-3 text-sm text-destructive"><p>{catalog.error}</p><Button variant="glass" onClick={() => window.location.reload()}>إعادة المحاولة</Button></div> : <div className={`customer-flow-body space-y-3 ${["storage", "extras", "result"].includes(stage) ? "reference-flow" : ""}`} data-stage={stage} key={stage}>
       {stage === "method" && <>
         <FlowStepTitle config={remoteFlow} stage="method" title="ما متوسط استهلاكك للطاقة؟" />
         {configureRemoteOptions(remoteFlow, "method", [{ id: "bill", key: "bill", title: "فاتورة شهرية (ريال)", icon: Receipt }, { id: "kwh", key: "kwh", title: "استهلاك (كيلووات)", icon: Gauge }, { id: "diesel", key: "diesel", title: "استهلاك الديزل (لتر)", icon: Fuel }] as const).map((m) => <ChoiceCard compact key={m.key} title={m.title} selected={s.method === m.key} icon={<m.icon />} onClick={() => go("value", { method: m.key, amount: "", unit: "month", useHours: false })} />)}
@@ -131,26 +131,25 @@ export function CustomerWizard({ path, onExit }: { path: "res" | "com"; onExit: 
       </>}
       {stage === "storage" && <>
         <FlowStepTitle config={remoteFlow} stage="storage" title={storage.length ? "اختر نظام تخزين الطاقة:" : "اختر نوع البطارية:"} />
-        <div className="choice-chip-grid">{configureRemoteOptions(remoteFlow, "storage", (battery?.opts ?? []).map((option) => ({ id: option, option, title: LV_BAT_LABELS[option] }))).map((item) => <ChoiceCard compact chip key={item.option} title={item.title} selected={battery?.current === item.option} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, item.option, items, price)))} />)}
+        <div className="storage-choice-list">{configureRemoteOptions(remoteFlow, "storage", (battery?.opts ?? []).map((option) => ({ id: option, option, title: LV_BAT_LABELS[option] }))).map((item) => <ChoiceCard compact chip key={item.option} title={item.title} selected={battery?.current === item.option} onClick={() => safely(() => nextAfterStorage(replaceBattery(s, item.option, items, price)))} />)}
         {storage.flatMap((group) => configureRemoteOptions(remoteFlow, "storage", group.opts.map((option) => ({ id: option, option, title: STORAGE_LABELS[option] }))).map((item) => <ChoiceCard compact chip key={item.option} title={item.title} selected={false} onClick={() => safely(() => nextAfterStorage(replaceStorage(s, item.option, items, price)))} />))}</div>
       </>}
       {stage === "extras" && <>
         <FlowStepTitle config={remoteFlow} stage="extras" title="هل تريد إضافة هذه البنود إلى عرض السعر؟" />
-        {configureRemoteOptions(remoteFlow, "extras", ([{ id: "gnd", key: "gnd", category: "grounding", title: "بند التأريض" }, { id: "lp", key: "lp", category: "lightning", title: "بند مانعات الصواعق" }] as const)).filter((option) => items.some((i) => i.category === option.category)).map((option) => <ChoiceCard compact key={option.key} title={option.title} selected={s.extras[option.key]} icon={<Check />} onClick={() => edit({ extras: { ...s.extras, [option.key]: !s.extras[option.key] } })} />)}
+        {configureRemoteOptions(remoteFlow, "extras", ([{ id: "gnd", key: "gnd", category: "grounding", title: "بند التأريض" }, { id: "lp", key: "lp", category: "lightning", title: "بند مانعات الصواعق" }] as const)).filter((option) => items.some((i) => i.category === option.category)).map((option) => <ChoiceCard compact chip className="reference-extra" key={option.key} title={option.title} selected={s.extras[option.key]} onClick={() => edit({ extras: { ...s.extras, [option.key]: !s.extras[option.key] } })} />)}
         {mounts.length > 0 && <section className="mount-choices">
-          <Button variant="ghost" className="mount-choices-trigger" aria-expanded={mountsOpen} aria-controls="panel-mount-options" onClick={() => setMountsOpen((open) => !open)}>
-            <span className="min-w-0 flex-1 text-right"><span className="block text-sm font-semibold">قواعد الألواح</span>{selectedMount && <span className="mt-0.5 block text-xs font-normal text-muted-foreground">{selectedMount.title}</span>}</span>
-            {selectedMount && <Check className="text-primary" />}<ChevronDown className={mountsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
+          <Button variant={mountsOpen || selectedMount ? "hero" : "outline"} className="mount-choices-trigger" aria-expanded={mountsOpen} aria-controls="panel-mount-options" onClick={() => setMountsOpen((open) => !open)}>
+            {(mountsOpen || selectedMount) && <Check />}<span>بند قواعد الألواح</span><ChevronDown className={mountsOpen ? "rotate-180 transition-transform" : "transition-transform"} />
           </Button>
-          {mountsOpen && <div id="panel-mount-options" className="mount-choices-options">{mounts.map((option) => <ChoiceCard compact soft key={option.item.key} title={option.title} desc={option.desc} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}</div>}
+          {mountsOpen && <div id="panel-mount-options" className="mount-choices-options"><p className="text-center text-sm font-semibold">اختر نوع القاعدة (السعر للوح الواحد):</p>{mounts.map((option) => <ChoiceCard compact chip soft key={option.item.key} title={`${option.title} — ${money(Number(option.item.price))}`} selected={s.extras.mount === option.item.key} onClick={() => edit({ extras: { ...s.extras, mount: s.extras.mount === option.item.key ? null : option.item.key } })} />)}</div>}
         </section>}
         <Button variant="hero" size="lg" className="choice-confirm-action w-full" onClick={() => go("result")}>متابعة</Button>
       </>}
       {stage === "result" && <>
-        <Button variant="hero" size="lg" className="w-full" onClick={() => setPreview(true)}><Calculator />عرض السعر</Button>
+        <Button variant="hero" size="lg" className="reference-result-action w-full" onClick={() => setPreview(true)}>عرض السعر</Button>
         <UserReports lines={resultLines.map((line) => ({ ...line, category: items.find((i) => i.key === line.key)?.category ?? null }))} total={total} dailyKwh={need} loads={hourlyLoads(s, price)} city={customer.gov} customer={customer.name} />
-        <Button variant="glass" size="lg" className="result-purchase-action w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
-        <Button variant="ghost" size="lg" className="w-full" onClick={onExit}>الرجوع للبداية</Button>
+        <Button variant="outline" size="lg" className="reference-result-action result-purchase-action w-full" onClick={() => go("purchase")}><Building2 />متابعة الشراء</Button>
+        <Button variant="outline" size="lg" className="reference-result-action w-full" onClick={onExit}>الرجوع للبداية</Button>
       </>}
       {stage === "purchase" && <>
         <FlowStepTitle config={remoteFlow} stage="purchase" title="بيانات الشراء وموقع التسليم" />

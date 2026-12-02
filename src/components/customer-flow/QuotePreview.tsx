@@ -28,9 +28,10 @@ export function QuotePreview({ open, onOpenChange, title, lines }: { open: boole
     frame.onload = () => { frame.contentWindow?.focus(); frame.contentWindow?.print(); setTimeout(() => frame.remove(), 60000); };
     frame.srcdoc = html;
   };
-  return <ReportWindow open={open} onOpenChange={onOpenChange} title="عرض السعر" actions={<>
-    <Button variant="hero" disabled={busy} onClick={() => void run(false)}><Download />حفظ PDF</Button>
-    <Button variant="outline" onClick={print}><Printer />طباعة</Button>
+  return <ReportWindow open={open} onOpenChange={onOpenChange} title="عرض سعر — ACTES-Quote.pdf"
+    headerActions={<Button variant="ghost" size="tool" aria-label="طباعة" title="طباعة" onClick={print}><Printer /></Button>}
+    actions={<>
+    <Button variant="hero" disabled={busy} onClick={() => void run(false)}><Download />تحميل</Button>
     <Button variant="ink" disabled={busy} onClick={() => void run(true)}><Share2 />مشاركة</Button>
   </>}>
     <HtmlZoomView title="معاينة عرض السعر" html={html} />
