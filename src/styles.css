@@ -79,7 +79,7 @@
   --elevated: var(--card);
   --popover: var(--card);
   --popover-foreground: var(--foreground);
-  --primary: oklch(0.5872 0.2298 26.58);
+  --primary: oklch(0.587445 0.228822 26.652881);
   --primary-foreground: oklch(0.99 0 0);
   --primary-glow: var(--primary);
   --secondary: oklch(0.955 0 0);
@@ -327,7 +327,7 @@ html.light { color-scheme: light; }
 @media (prefers-reduced-motion: reduce) { .customer-flow-body { animation:none; } }
 
 .report-window { display:flex; flex-direction:column; gap:0; width:calc(100vw - 48px); max-width:960px; height:min(88dvh,1000px); padding:0; overflow:hidden; background:var(--card); border:1px solid var(--border); border-top:3px solid var(--primary); border-radius:8px; box-shadow:var(--shadow-window); }
-.report-window-wide { max-width:1180px; height:min(84dvh,900px); }
+.report-window-wide { max-width:1180px; height:min(84dvh, calc(min(1180px, 100vw - 48px) * 0.354 + 164px)); }
 .report-window-expanded { width:100vw; max-width:none; height:100dvh; max-height:none; border-radius:0; }
 .report-window-header { display:flex; flex:none; align-items:center; justify-content:space-between; gap:8px; min-height:52px; padding:6px 12px; border-bottom:1px solid var(--border); }
 .report-window-logo { width:56px; height:auto; flex:none; padding-inline-end:8px; border-inline-end:1px solid var(--border); }
@@ -353,6 +353,7 @@ html.light { color-scheme: light; }
 .study-settings-body button { min-height:44px; }
 @media (max-width:640px) {
  .report-window { width:calc(100vw - 12px); height:calc(100dvh - 16px); max-height:none; border-radius:8px; }
+ .report-window-wide { height:min(90dvh,460px); }
  .report-window-expanded { width:100vw; height:100dvh; border-radius:0; }
  .report-window-header { padding-inline:8px; min-height:48px; gap:4px; }
  .report-window-header h2 { font-size:14px; }
